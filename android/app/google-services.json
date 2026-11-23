@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "391866695399",
+    "project_id": "rendanarota",
+    "storage_bucket": "rendanarota.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:391866695399:android:42b834647595eff8b7ac42",
+        "android_client_info": {
+          "package_name": "br.com.furlaneto.murilo.renda_na_rota"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "391866695399-gi51quktuuke6vgciagbs2qkpeut47qi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARvB7LxQd4IcrDZ5aCbMa8aVTtWENFUtM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "391866695399-gi51quktuuke6vgciagbs2qkpeut47qi.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "391866695399-iuki6rks58psj9dg2gonhvfprrp5nc2e.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.rendaNaRota"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
