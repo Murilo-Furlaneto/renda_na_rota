@@ -1,6 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
 extension FirebaseAuthExceptionMessage on FirebaseAuthException {
+  String get passwordResetUserMessage => switch (code) {
+    'user-not-found' => 'Não foi possível enviar as instruções. Verifique o e-mail e tente novamente.',
+    _ => userMessage,
+  };
+
   String get userMessage => switch (code) {
     'invalid-email' => 'Formato de e-mail inválido.',
     'invalid-credential' ||

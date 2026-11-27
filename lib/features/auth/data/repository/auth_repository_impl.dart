@@ -15,6 +15,8 @@ class AuthRepositoryImpl implements AuthRepository {
   final GoogleSignIn _googleSignIn;
   Future<void>? _googleSignInInitialization;
   static const String _className = 'AuthRepositoryImpl';
+  static const String _unexpectedErrorMessage =
+      'Ocorreu um erro inesperado. Tente novamente.';
 
   @override
   Future<Either<Failure, Unit>> forgotPassword(String email) async {
@@ -26,10 +28,10 @@ class AuthRepositoryImpl implements AuthRepository {
       AppLogger.error(
         '$_className: Erro ao redefinir senha [${e.code}]: ${e.message}',
       );
-      return left(AuthFailure(message: e.userMessage));
+      return left(AuthFailure(message: e.passwordResetUserMessage));
     } catch (e) {
       AppLogger.error('$_className: Erro ao redefinir senha: $e');
-      return left(AuthFailure(message: 'Error: $e'));
+      return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
 
@@ -54,7 +56,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return left(AuthFailure(message: e.userMessage));
     } catch (e) {
       AppLogger.error('$_className: Erro ao fazer o login: $e');
-      return left(AuthFailure(message: 'Error: $e'));
+      return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
 
@@ -106,7 +108,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return left(AuthFailure(message: message));
     } catch (e) {
       AppLogger.error('$_className: Erro no login com Google: $e');
-      return left(AuthFailure(message: 'Error: $e'));
+      return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
 
@@ -144,7 +146,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return left(AuthFailure(message: e.userMessage));
     } catch (e) {
       AppLogger.error('$_className: Erro ao criar usuário: $e');
-      return left(AuthFailure(message: 'Error: $e'));
+      return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
 
@@ -162,7 +164,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return left(AuthFailure(message: e.userMessage));
     } catch (e) {
       AppLogger.error('$_className: Erro ao verificar usuário: $e');
-      return left(AuthFailure(message: 'Error: $e'));
+      return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
 }

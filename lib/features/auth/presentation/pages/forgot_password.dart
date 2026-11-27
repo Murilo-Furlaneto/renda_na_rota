@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/core/validators/auth_validators.dart';
-import 'package:renda_na_rota/features/auth/presentation/provider/auth_provider.dart';
+import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:renda_na_rota/features/auth/presentation/bloc/auth_event.dart';
+import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
+import 'package:renda_na_rota/features/domain/enum/auth_operation.dart';
+import 'package:renda_na_rota/features/domain/enum/auth_status.dart';
 
-class ForgotPasswordScreen extends ConsumerStatefulWidget {
+class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordScreen> createState() =>
-      _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   bool _emailSent = false;
@@ -25,56 +27,54 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  Future<void> _handleResetPassword() async {
+  void _handleResetPassword() {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    final emailSent = await ref
-        .read(authProvider.notifier)
-        .forgotPassword(_emailController.text.trim());
-
-    if (emailSent && mounted) {
-      setState(() => _emailSent = true);
-    }
+    ScaffoldMessenger.of(context).clearSnackBars();
+    context.read<AuthBloc>().add(
+      AuthPasswordResetRequested(email: _emailController.text.trim()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    ref.listen(authProvider, (previous, next) {
-      if (next.hasError) {
-        final error = next.error;
-        final message = error is Failure ? error.message : error.toString();
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
-      }
-    });
-    final authState = ref.watch(authProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go(AppRoutes.login),
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          current.operation == AuthOperation.passwordReset &&
+          (current.status == AuthStatus.success ||
+              current.status == AuthStatus.failure),
+      listener: (context, state) {
+        final failure = state.failure;
+        if (failure != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(failure.message)));
+          return;
+        }
+        ScaffoldMessenger.of(context).clearSnackBars();
+        setState(() => _emailSent = true);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => context.go(AppRoutes.login),
+          ),
+          title: const Text('Recuperar Senha'),
+          centerTitle: false,
         ),
-        title: const Text('Recuperar Senha'),
-        centerTitle: false,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: _emailSent
-                ? _buildSuccessView(context, colorScheme, theme)
-                : _buildFormView(
-                    context,
-                    colorScheme,
-                    theme,
-                    authState.isLoading,
-                  ),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: _emailSent
+                  ? _buildSuccessView(context, colorScheme, theme)
+                  : _buildFormView(context, colorScheme, theme),
+            ),
           ),
         ),
       ),
@@ -85,7 +85,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     BuildContext context,
     ColorScheme colorScheme,
     ThemeData theme,
-    bool isLoading,
   ) {
     return Form(
       key: _formKey,
@@ -147,27 +146,37 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           const SizedBox(height: 24),
 
           // Botão Enviar Link
-          FilledButton(
-            onPressed: isLoading ? null : _handleResetPassword,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: isLoading
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Text(
-                    'Enviar instruções por e-mail',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          BlocBuilder<AuthBloc, AuthState>(
+            buildWhen: (previous, current) => previous.status != current.status,
+            builder: (context, state) {
+              final isLoading = state.isLoadingFor(AuthOperation.passwordReset);
+              final isBusy = state.status == AuthStatus.loading;
+              return FilledButton(
+                onPressed: isBusy ? null : _handleResetPassword,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
+                ),
+                child: isLoading
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Enviar instruções por e-mail',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+              );
+            },
           ),
           const SizedBox(height: 24),
 
@@ -230,7 +239,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 text: 'Enviamos o link de redefinição de senha para:\n',
               ),
               TextSpan(
-                text: _emailController.text,
+                text: _emailController.text.trim(),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: colorScheme.onSurface,
