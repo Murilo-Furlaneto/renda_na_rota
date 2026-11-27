@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
+import 'package:renda_na_rota/core/validators/auth_validators.dart';
+import 'package:renda_na_rota/features/auth/presentation/provider/auth_provider.dart';
 
-class SingUpPage extends StatefulWidget {
+class SingUpPage extends ConsumerStatefulWidget {
   const SingUpPage({super.key});
 
   @override
-  State<SingUpPage> createState() => _SingUpPageState();
+  ConsumerState<SingUpPage> createState() => _SingUpPageState();
 }
 
-class _SingUpPageState extends State<SingUpPage> {
+class _SingUpPageState extends ConsumerState<SingUpPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _acceptedTerms = true;
-  bool _isLoading = false;
+  bool _isGoogleSignUpLoading = false;
 
   @override
   void dispose() {
@@ -26,7 +30,7 @@ class _SingUpPageState extends State<SingUpPage> {
     super.dispose();
   }
 
-  void _handleSignUp() {
+  Future<void> _handleSignUp() async {
     if (!_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -36,23 +40,63 @@ class _SingUpPageState extends State<SingUpPage> {
       return;
     }
 
-    if (_formKey.currentState?.validate() ?? false) {
-      setState(() => _isLoading = true);
-      // Conectar ao AuthBloc / Firebase Auth
-      Future.delayed(const Duration(seconds: 1), () {
-        if (mounted) setState(() => _isLoading = false);
-      });
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    final created = await ref
+        .read(authProvider.notifier)
+        .signUp(
+          _nameController.text.trim(),
+          _emailController.text.trim(),
+          _passwordController.text,
+        );
+
+    if (created && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Conta criada com sucesso.')),
+        );
     }
   }
 
-  void _handleGoogleSignUp() {
-    // Conectar ao Google Sign-In via AuthBloc
+  Future<void> _handleGoogleSignUp() async {
+    setState(() => _isGoogleSignUpLoading = true);
+    try {
+      await ref.read(authProvider.notifier).loginWithGoogle();
+
+      final authState = ref.read(authProvider);
+      if (mounted && authState.hasValue && authState.value != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Conta Google conectada com sucesso.'),
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isGoogleSignUpLoading = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    ref.listen(authProvider, (previous, next) {
+      if (next.hasError) {
+        final error = next.error;
+        final message = error is Failure ? error.message : error.toString();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
+    });
+    final authState = ref.watch(authProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -86,7 +130,7 @@ class _SingUpPageState extends State<SingUpPage> {
                   ),
                   const SizedBox(height: 28),
                   OutlinedButton.icon(
-                    onPressed: _handleGoogleSignUp,
+                    onPressed: authState.isLoading ? null : _handleGoogleSignUp,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(54),
                       shape: RoundedRectangleBorder(
@@ -94,14 +138,22 @@ class _SingUpPageState extends State<SingUpPage> {
                       ),
                       side: BorderSide(color: colorScheme.outlineVariant),
                     ),
-                    icon: Image.network(
-                      'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
-                      width: 20,
-                      height: 20,
-                      errorBuilder: (_, _, _) => const Icon(Icons.login),
-                    ),
+                    icon: _isGoogleSignUpLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Image.network(
+                            'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
+                            width: 20,
+                            height: 20,
+                            errorBuilder: (_, _, _) => const Icon(Icons.login),
+                          ),
                     label: Text(
-                      'Cadastrar com o Google',
+                      _isGoogleSignUpLoading
+                          ? 'Conectando ao Google...'
+                          : 'Cadastrar com o Google',
                       style: TextStyle(
                         color: colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
@@ -165,15 +217,7 @@ class _SingUpPageState extends State<SingUpPage> {
                       hintText: 'seuemail@exemplo.com',
                       prefixIcon: Icon(Icons.mail_outline_rounded),
                     ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Informe seu e-mail';
-                      }
-                      if (!val.contains('@') || !val.contains('.')) {
-                        return 'E-mail inválido';
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.email,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -182,7 +226,8 @@ class _SingUpPageState extends State<SingUpPage> {
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
                       labelText: 'Senha',
-                      helperText: 'Mínimo de 6 caracteres',
+                      helperText:
+                          'Mín. 6 caracteres, maiúscula, número e símbolo',
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -195,15 +240,7 @@ class _SingUpPageState extends State<SingUpPage> {
                         },
                       ),
                     ),
-                    validator: (val) {
-                      if (val == null || val.isEmpty) {
-                        return 'Defina uma senha';
-                      }
-                      if (val.length < 6) {
-                        return 'A senha deve ter no mínimo 6 caracteres';
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.signUpPassword,
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -231,8 +268,8 @@ class _SingUpPageState extends State<SingUpPage> {
                   ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: _isLoading ? null : _handleSignUp,
-                    child: _isLoading
+                    onPressed: authState.isLoading ? null : _handleSignUp,
+                    child: authState.isLoading && !_isGoogleSignUpLoading
                         ? const SizedBox(
                             width: 24,
                             height: 24,

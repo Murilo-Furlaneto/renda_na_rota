@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
+import 'package:renda_na_rota/core/validators/auth_validators.dart';
+import 'package:renda_na_rota/features/auth/presentation/provider/auth_provider.dart';
 
-class ForgotPasswordScreen extends StatefulWidget {
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  bool _isLoading = false;
   bool _emailSent = false;
 
   @override
@@ -21,19 +25,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _handleResetPassword() {
-    if (_formKey.currentState?.validate() ?? false) {
-      setState(() => _isLoading = true);
+  Future<void> _handleResetPassword() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
 
-      // Simulação / Chamada ao AuthBloc ou FirebaseAuth.instance.sendPasswordResetEmail
-      Future.delayed(const Duration(milliseconds: 1200), () {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-            _emailSent = true;
-          });
-        }
-      });
+    final emailSent = await ref
+        .read(authProvider.notifier)
+        .forgotPassword(_emailController.text.trim());
+
+    if (emailSent && mounted) {
+      setState(() => _emailSent = true);
     }
   }
 
@@ -41,6 +43,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    ref.listen(authProvider, (previous, next) {
+      if (next.hasError) {
+        final error = next.error;
+        final message = error is Failure ? error.message : error.toString();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
+    });
+    final authState = ref.watch(authProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -57,7 +69,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             child: _emailSent
                 ? _buildSuccessView(context, colorScheme, theme)
-                : _buildFormView(context, colorScheme, theme),
+                : _buildFormView(
+                    context,
+                    colorScheme,
+                    theme,
+                    authState.isLoading,
+                  ),
           ),
         ),
       ),
@@ -68,6 +85,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     BuildContext context,
     ColorScheme colorScheme,
     ThemeData theme,
+    bool isLoading,
   ) {
     return Form(
       key: _formKey,
@@ -121,28 +139,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               hintText: 'seuemail@exemplo.com',
               prefixIcon: Icon(Icons.mail_outline_rounded),
             ),
-            validator: (val) {
-              if (val == null || val.trim().isEmpty) {
-                return 'Informe seu e-mail cadastrado';
-              }
-              if (!val.contains('@') || !val.contains('.')) {
-                return 'Informe um e-mail válido';
-              }
-              return null;
-            },
+            validator: (val) => AuthValidators.email(
+              val,
+              requiredMessage: 'Informe seu e-mail cadastrado',
+            ),
           ),
           const SizedBox(height: 24),
 
           // Botão Enviar Link
           FilledButton(
-            onPressed: _isLoading ? null : _handleResetPassword,
+            onPressed: isLoading ? null : _handleResetPassword,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: _isLoading
+            child: isLoading
                 ? const SizedBox(
                     width: 24,
                     height: 24,

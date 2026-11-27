@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/core/theme/app_theme.dart';
 import 'package:renda_na_rota/firebase_options.dart';
@@ -7,7 +8,7 @@ import 'package:renda_na_rota/firebase_options.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const RendaNaRotaApp());
+  runApp(ProviderScope(child: const RendaNaRotaApp()));
 }
 
 class RendaNaRotaApp extends StatelessWidget {

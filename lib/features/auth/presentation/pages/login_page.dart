@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
+import 'package:renda_na_rota/core/validators/auth_validators.dart';
+import 'package:renda_na_rota/features/auth/presentation/provider/auth_provider.dart';
 
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _isLoading = false;
+  bool _isGoogleLoginLoading = false;
 
   @override
   void dispose() {
@@ -23,24 +27,41 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleEmailLogin() {
-    if (_formKey.currentState?.validate() ?? false) {
-      setState(() => _isLoading = true);
-      // Conectar ao AuthBloc / Firebase Auth
-      Future.delayed(const Duration(seconds: 1), () {
-        if (mounted) setState(() => _isLoading = false);
-      });
+  Future<void> _handleEmailLogin() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
     }
+
+    await ref
+        .read(authProvider.notifier)
+        .login(_emailController.text.trim(), _passwordController.text);
   }
 
-  void _handleGoogleLogin() {
-    // Conectar ao Google Sign-In via AuthBloc
+  Future<void> _handleGoogleLogin() async {
+    setState(() => _isGoogleLoginLoading = true);
+    try {
+      await ref.read(authProvider.notifier).loginWithGoogle();
+    } finally {
+      if (mounted) {
+        setState(() => _isGoogleLoginLoading = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    ref.listen(authProvider, (previous, next) {
+      if (next.hasError) {
+        final error = next.error;
+        final message = error is Failure ? error.message : error.toString();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
+    });
+    final authState = ref.watch(authProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -94,15 +115,7 @@ class _LoginPageState extends State<LoginPage> {
                       hintText: 'seuemail@exemplo.com',
                       prefixIcon: Icon(Icons.mail_outline_rounded),
                     ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Informe seu e-mail';
-                      }
-                      if (!val.contains('@') || !val.contains('.')) {
-                        return 'E-mail inválido';
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.email,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -123,18 +136,14 @@ class _LoginPageState extends State<LoginPage> {
                         },
                       ),
                     ),
-                    validator: (val) {
-                      if (val == null || val.isEmpty) {
-                        return 'Informe sua senha';
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.loginPassword,
                   ),
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: () {
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
                         context.push(AppRoutes.forgotPassword);
                       },
                       child: Text(
@@ -148,8 +157,8 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: _isLoading ? null : _handleEmailLogin,
-                    child: _isLoading
+                    onPressed: authState.isLoading ? null : _handleEmailLogin,
+                    child: authState.isLoading
                         ? const SizedBox(
                             width: 24,
                             height: 24,
@@ -187,7 +196,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 24),
                   OutlinedButton.icon(
-                    onPressed: _handleGoogleLogin,
+                    onPressed: authState.isLoading ? null : _handleGoogleLogin,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(54),
                       shape: RoundedRectangleBorder(
@@ -195,14 +204,22 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       side: BorderSide(color: colorScheme.outlineVariant),
                     ),
-                    icon: Image.network(
-                      'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
-                      width: 20,
-                      height: 20,
-                      errorBuilder: (_, _, _) => const Icon(Icons.login),
-                    ),
+                    icon: _isGoogleLoginLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Image.network(
+                            'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
+                            width: 20,
+                            height: 20,
+                            errorBuilder: (_, _, _) => const Icon(Icons.login),
+                          ),
                     label: Text(
-                      'Continuar com o Google',
+                      _isGoogleLoginLoading
+                          ? 'Conectando ao Google...'
+                          : 'Continuar com o Google',
                       style: TextStyle(
                         color: colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
@@ -220,6 +237,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       TextButton(
                         onPressed: () {
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
                           context.push(AppRoutes.signUp);
                         },
                         child: Text(
