@@ -409,6 +409,7 @@ void main() {
 
       expect(activityRepository.activities, hasLength(1));
       expect(activityRepository.activities.single.fuelCostCents, 420);
+      expect(activityRepository.activities.single.fuelCostPerKmCents, 50);
       expect(activityRepository.activities.single.netCents, 4380);
       expect(find.text('R\$ 43,80'), findsOneWidget);
 
@@ -430,6 +431,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Editar Lançamento'), findsOneWidget);
       await tester.enterText(
+        find.byKey(const ValueKey('activity-fuel-rate')),
+        '0,65',
+      );
+      await tester.enterText(
         find.byKey(const ValueKey('activity-title')),
         'Corrida Uber Comfort',
       );
@@ -437,6 +442,9 @@ void main() {
       await tester.tap(find.text('Salvar alterações'));
       await tester.pumpAndSettle();
       expect(find.text('Corrida Uber Comfort'), findsOneWidget);
+      expect(activityRepository.activities.single.fuelCostPerKmCents, 65);
+      expect(activityRepository.activities.single.fuelCostCents, 546);
+      expect(activityRepository.activities.single.netCents, 4254);
 
       await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
       await tester.pumpAndSettle();
@@ -679,6 +687,7 @@ class _FakeActivityRepository implements ActivityRepository {
             amountCents: activity.amountCents,
             platformFeeCents: activity.platformFeeCents,
             fuelCostCents: activity.fuelCostCents,
+            fuelCostPerKmCents: activity.fuelCostPerKmCents,
             distanceKm: activity.distanceKm,
             durationMinutes: activity.durationMinutes,
             origin: activity.origin,

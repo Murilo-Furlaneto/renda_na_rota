@@ -254,15 +254,59 @@ class ActivityCategorySelector extends StatelessWidget {
   }
 }
 
+class FuelCostPerKmField extends StatelessWidget {
+  const FuelCostPerKmField({
+    required this.controller,
+    required this.onChanged,
+    required this.validator,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final FormFieldValidator<String> validator;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      key: const ValueKey('activity-fuel-rate'),
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      onChanged: onChanged,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: 'Custo de combustível por km',
+        hintText: '0,50',
+        helperText: 'Padrão quando vazio: R\$ 0,50/km',
+        prefixText: 'R\$ ',
+        suffixText: '/km',
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
+        ),
+      ),
+    );
+  }
+}
+
 class ActivityFuelEstimateCard extends StatelessWidget {
   const ActivityFuelEstimateCard({
     required this.fuelCostCents,
+    required this.fuelCostPerKmCents,
     required this.netCents,
     this.platformFeeCents = 0,
     super.key,
   });
 
   final int fuelCostCents;
+  final int fuelCostPerKmCents;
   final int netCents;
   final int platformFeeCents;
 
@@ -293,7 +337,8 @@ class ActivityFuelEstimateCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Combustível est.: − ${formatCurrencyCents(fuelCostCents)}',
+                  'Combustível est.: − ${formatCurrencyCents(fuelCostCents)} '
+                  '(${formatCurrencyCents(fuelCostPerKmCents)}/km)',
                   style: const TextStyle(
                     fontSize: 12,
                     color: Color(0xFF404943),

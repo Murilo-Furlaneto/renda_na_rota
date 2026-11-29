@@ -47,6 +47,7 @@ class FirestoreActivityRepository implements ActivityRepository {
       amountCents: activity.amountCents,
       platformFeeCents: activity.platformFeeCents,
       fuelCostCents: activity.fuelCostCents,
+      fuelCostPerKmCents: activity.fuelCostPerKmCents,
       distanceKm: activity.distanceKm,
       durationMinutes: activity.durationMinutes,
       origin: activity.origin,

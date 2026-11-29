@@ -11,6 +11,7 @@ class DriverActivityModel extends DriverActivity {
     required super.amountCents,
     super.platformFeeCents,
     super.fuelCostCents,
+    super.fuelCostPerKmCents,
     super.distanceKm,
     super.durationMinutes,
     super.origin,
@@ -34,6 +35,14 @@ class DriverActivityModel extends DriverActivity {
     if (occurredAt is! Timestamp) {
       throw FormatException('Data de lançamento inválida: ${document.id}');
     }
+    final distanceKm = (data['distanceKm'] as num?)?.toDouble() ?? 0;
+    final fuelCostCents = data['fuelCostCents'] as int? ?? 0;
+    final storedFuelCostPerKmCents = data['fuelCostPerKmCents'] as int?;
+    final fuelCostPerKmCents =
+        storedFuelCostPerKmCents ??
+        (distanceKm > 0 && fuelCostCents > 0
+            ? (fuelCostCents / distanceKm).round()
+            : 50);
     return DriverActivityModel(
       id: document.id,
       kind: kindValue == ActivityKind.trip.name
@@ -44,8 +53,9 @@ class DriverActivityModel extends DriverActivity {
       occurredAt: occurredAt.toDate(),
       amountCents: data['amountCents'] as int,
       platformFeeCents: data['platformFeeCents'] as int? ?? 0,
-      fuelCostCents: data['fuelCostCents'] as int? ?? 0,
-      distanceKm: (data['distanceKm'] as num?)?.toDouble() ?? 0,
+      fuelCostCents: fuelCostCents,
+      fuelCostPerKmCents: fuelCostPerKmCents,
+      distanceKm: distanceKm,
       durationMinutes: data['durationMinutes'] as int? ?? 0,
       origin: data['origin'] as String? ?? '',
       destination: data['destination'] as String? ?? '',
@@ -61,6 +71,7 @@ class DriverActivityModel extends DriverActivity {
     'amountCents': amountCents,
     'platformFeeCents': platformFeeCents,
     'fuelCostCents': fuelCostCents,
+    'fuelCostPerKmCents': fuelCostPerKmCents,
     'distanceKm': distanceKm,
     'durationMinutes': durationMinutes,
     'origin': origin,

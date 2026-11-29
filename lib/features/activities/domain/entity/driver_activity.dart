@@ -12,6 +12,7 @@ class DriverActivity extends Equatable {
     required this.amountCents,
     this.platformFeeCents = 0,
     this.fuelCostCents = 0,
+    this.fuelCostPerKmCents = 50,
     this.distanceKm = 0,
     this.durationMinutes = 0,
     this.origin = '',
@@ -27,6 +28,7 @@ class DriverActivity extends Equatable {
   final int amountCents;
   final int platformFeeCents;
   final int fuelCostCents;
+  final int fuelCostPerKmCents;
   final double distanceKm;
   final int durationMinutes;
   final String origin;
@@ -50,6 +52,7 @@ class DriverActivity extends Equatable {
     amountCents,
     platformFeeCents,
     fuelCostCents,
+    fuelCostPerKmCents,
     distanceKm,
     durationMinutes,
     origin,

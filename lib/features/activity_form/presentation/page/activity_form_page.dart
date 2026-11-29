@@ -24,6 +24,7 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
   final _titleController = TextEditingController();
   final _amountController = TextEditingController();
   final _feeController = TextEditingController();
+  final _fuelRateController = TextEditingController();
   final _distanceController = TextEditingController();
   final _durationController = TextEditingController();
   final _originController = TextEditingController();
@@ -37,7 +38,9 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
   bool get _isTrip => _kind == ActivityKind.trip;
   double get _distanceKm =>
       double.tryParse(_distanceController.text.replaceAll(',', '.')) ?? 0;
-  int get _fuelCostCents => (_distanceKm * _fuelCostCentsPerKilometer).round();
+  int get _fuelRateCents =>
+      _parseCents(_fuelRateController.text) ?? _fuelCostCentsPerKilometer;
+  int get _fuelCostCents => (_distanceKm * _fuelRateCents).round();
   int get _amountCents => _parseCents(_amountController.text) ?? 0;
   int get _platformFeeCents => _parseCents(_feeController.text) ?? 0;
   int get _estimatedNetCents => _isTrip
@@ -67,6 +70,7 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
     _titleController.dispose();
     _amountController.dispose();
     _feeController.dispose();
+    _fuelRateController.dispose();
     _distanceController.dispose();
     _durationController.dispose();
     _originController.dispose();
@@ -189,8 +193,15 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
                             ],
                           ),
                           const SizedBox(height: 20),
+                          FuelCostPerKmField(
+                            controller: _fuelRateController,
+                            onChanged: (_) => setState(() {}),
+                            validator: _validateFuelRate,
+                          ),
+                          const SizedBox(height: 20),
                           ActivityFuelEstimateCard(
                             fuelCostCents: _fuelCostCents,
+                            fuelCostPerKmCents: _fuelRateCents,
                             platformFeeCents: _platformFeeCents,
                             netCents: _estimatedNetCents,
                           ),
@@ -314,6 +325,15 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
     return null;
   }
 
+  String? _validateFuelRate(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final cents = _parseCents(value);
+    if (cents == null || cents < 0) {
+      return 'Informe um custo válido por quilômetro.';
+    }
+    return null;
+  }
+
   Widget _textField({
     required TextEditingController controller,
     required String label,
@@ -423,6 +443,7 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
       amountCents: amountCents,
       platformFeeCents: _isTrip ? existing?.platformFeeCents ?? 0 : 0,
       fuelCostCents: _isTrip ? _fuelCostCents : 0,
+      fuelCostPerKmCents: _isTrip ? _fuelRateCents : _fuelCostCentsPerKilometer,
       distanceKm: _isTrip ? _distanceKm : 0,
       durationMinutes: _isTrip
           ? int.tryParse(_durationController.text) ?? 0
@@ -455,6 +476,7 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
     _titleController.text = activity.title;
     _amountController.text = _amountText(activity.amountCents);
     _feeController.text = _amountText(activity.platformFeeCents);
+    _fuelRateController.text = _amountText(activity.fuelCostPerKmCents);
     _distanceController.text = activity.distanceKm == 0
         ? ''
         : activity.distanceKm.toString();
