@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/widgets/dashboard_bottom_navigation_bar.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
-import 'package:renda_na_rota/features/dashboard/domain/enum/dashboard_period.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_event.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_state.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/activity_formatters.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/activity_tile.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/dashboard_components.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/domain/enum/activity_period.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
+import 'package:renda_na_rota/features/activities/presentation/components/activity_formatters.dart';
+import 'package:renda_na_rota/features/activities/presentation/components/activity_tile.dart';
 
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key});
@@ -52,13 +52,13 @@ class HistoryPage extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: BlocBuilder<DashboardBloc, DashboardState>(
+        child: BlocBuilder<ActivityBloc, ActivityState>(
           builder: (context, state) {
-            if (state.loadStatus == DashboardLoadStatus.loading ||
-                state.loadStatus == DashboardLoadStatus.initial) {
+            if (state.loadStatus == ActivityLoadStatus.loading ||
+                state.loadStatus == ActivityLoadStatus.initial) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (state.loadStatus == DashboardLoadStatus.failure) {
+            if (state.loadStatus == ActivityLoadStatus.failure) {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -89,8 +89,8 @@ class HistoryPage extends StatelessWidget {
                               selected: state.filter == filter,
                               label: Text(_filterLabel(filter)),
                               onSelected: (_) => context
-                                  .read<DashboardBloc>()
-                                  .add(DashboardFilterChanged(filter)),
+                                  .read<ActivityBloc>()
+                                  .add(ActivityFilterChanged(filter)),
                             ),
                           ),
                         )
@@ -161,7 +161,7 @@ class HistoryPage extends StatelessWidget {
   };
 
   void _copySummary(BuildContext context) {
-    final activities = context.read<DashboardBloc>().state.activities;
+    final activities = context.read<ActivityBloc>().state.activities;
     final total = activities.fold<int>(
       0,
       (sum, activity) => sum + activity.netCents,

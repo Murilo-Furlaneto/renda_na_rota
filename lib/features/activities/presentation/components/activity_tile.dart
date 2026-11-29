@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/activity_formatters.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/presentation/components/activity_formatters.dart';
 
 class ActivityTile extends StatelessWidget {
   const ActivityTile({required this.activity, required this.onTap, super.key});

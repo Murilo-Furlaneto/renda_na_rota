@@ -1,41 +1,41 @@
 import 'package:equatable/equatable.dart';
 import 'package:renda_na_rota/core/errors/failure.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
-import 'package:renda_na_rota/features/dashboard/domain/enum/dashboard_period.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/domain/enum/activity_period.dart';
 
-enum DashboardLoadStatus { initial, loading, loaded, failure }
+enum ActivityLoadStatus { initial, loading, loaded, failure }
 
-enum DashboardMutationStatus { idle, loading, success, failure }
+enum ActivityMutationStatus { idle, loading, success, failure }
 
-enum DashboardMutationType { save, delete }
+enum ActivityMutationType { save, delete }
 
-class DashboardState extends Equatable {
-  const DashboardState({
-    this.loadStatus = DashboardLoadStatus.initial,
-    this.mutationStatus = DashboardMutationStatus.idle,
+class ActivityState extends Equatable {
+  const ActivityState({
+    this.loadStatus = ActivityLoadStatus.initial,
+    this.mutationStatus = ActivityMutationStatus.idle,
     this.mutationType,
     this.activities = const [],
-    this.period = DashboardPeriod.today,
+    this.period = ActivityPeriod.today,
     this.filter = ActivityFilter.all,
     this.failure,
     this.mutationFailure,
   });
 
-  final DashboardLoadStatus loadStatus;
-  final DashboardMutationStatus mutationStatus;
-  final DashboardMutationType? mutationType;
+  final ActivityLoadStatus loadStatus;
+  final ActivityMutationStatus mutationStatus;
+  final ActivityMutationType? mutationType;
   final List<DriverActivity> activities;
-  final DashboardPeriod period;
+  final ActivityPeriod period;
   final ActivityFilter filter;
   final Failure? failure;
   final Failure? mutationFailure;
 
-  DashboardState copyWith({
-    DashboardLoadStatus? loadStatus,
-    DashboardMutationStatus? mutationStatus,
-    DashboardMutationType? mutationType,
+  ActivityState copyWith({
+    ActivityLoadStatus? loadStatus,
+    ActivityMutationStatus? mutationStatus,
+    ActivityMutationType? mutationType,
     List<DriverActivity>? activities,
-    DashboardPeriod? period,
+    ActivityPeriod? period,
     ActivityFilter? filter,
     Failure? failure,
     Failure? mutationFailure,
@@ -43,7 +43,7 @@ class DashboardState extends Equatable {
     bool clearMutationFailure = false,
     bool clearMutationType = false,
   }) {
-    return DashboardState(
+    return ActivityState(
       loadStatus: loadStatus ?? this.loadStatus,
       mutationStatus: mutationStatus ?? this.mutationStatus,
       mutationType: clearMutationType

@@ -1,5 +1,5 @@
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
-import 'package:renda_na_rota/features/dashboard/domain/enum/dashboard_period.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/domain/enum/activity_period.dart';
 
 class ActivitySummary {
   const ActivitySummary({
@@ -14,18 +14,18 @@ class ActivitySummary {
 
   factory ActivitySummary.fromActivities(
     List<DriverActivity> activities,
-    DashboardPeriod period, {
+    ActivityPeriod period, {
     DateTime? now,
   }) {
     final today = now ?? DateTime.now();
     final start = switch (period) {
-      DashboardPeriod.today => DateTime(today.year, today.month, today.day),
-      DashboardPeriod.week => DateTime(
+      ActivityPeriod.today => DateTime(today.year, today.month, today.day),
+      ActivityPeriod.week => DateTime(
         today.year,
         today.month,
         today.day - (today.weekday - 1),
       ),
-      DashboardPeriod.month => DateTime(today.year, today.month),
+      ActivityPeriod.month => DateTime(today.year, today.month),
     };
     final filtered = activities
         .where(

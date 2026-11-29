@@ -5,9 +5,9 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:renda_na_rota/features/auth/data/repository/auth_repository_impl.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/domain/repository/auth_repository.dart';
-import 'package:renda_na_rota/features/dashboard/data/repository/firestore_activity_repository.dart';
-import 'package:renda_na_rota/features/dashboard/domain/repository/activity_repository.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import 'package:renda_na_rota/features/activities/data/repository/firestore_activity_repository.dart';
+import 'package:renda_na_rota/features/activities/domain/repository/activity_repository.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -26,7 +26,7 @@ void setupDependencies() {
         getIt<FirebaseAuth>(),
       ),
     )
-    ..registerFactory<DashboardBloc>(
-      () => DashboardBloc(getIt<ActivityRepository>()),
+    ..registerFactory<ActivityBloc>(
+      () => ActivityBloc(getIt<ActivityRepository>()),
     );
 }

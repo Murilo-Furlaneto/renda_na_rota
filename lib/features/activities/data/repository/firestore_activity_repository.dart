@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:renda_na_rota/features/dashboard/data/model/driver_activity_model.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
-import 'package:renda_na_rota/features/dashboard/domain/repository/activity_repository.dart';
+import 'package:renda_na_rota/features/activities/data/model/driver_activity_model.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/domain/repository/activity_repository.dart';
 
 class FirestoreActivityRepository implements ActivityRepository {
   FirestoreActivityRepository(this._firestore, this._firebaseAuth);

@@ -4,58 +4,58 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/log/app_logger.dart';
-import 'package:renda_na_rota/features/dashboard/domain/repository/activity_repository.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_event.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_state.dart';
+import 'package:renda_na_rota/features/activities/domain/repository/activity_repository.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
 
-class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
-  DashboardBloc(this._repository) : super(const DashboardState()) {
-    on<DashboardStarted>(_onStarted);
-    on<DashboardActivityStreamUpdated>(
+class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
+  ActivityBloc(this._repository) : super(const ActivityState()) {
+    on<ActivitiesStarted>(_onStarted);
+    on<ActivitiesStreamUpdated>(
       (event, emit) => emit(
         state.copyWith(
-          loadStatus: DashboardLoadStatus.loaded,
+          loadStatus: ActivityLoadStatus.loaded,
           activities: event.activities,
           clearFailure: true,
         ),
       ),
     );
-    on<DashboardActivityStreamFailed>(
+    on<ActivitiesStreamFailed>(
       (event, emit) => emit(
         state.copyWith(
-          loadStatus: DashboardLoadStatus.failure,
+          loadStatus: ActivityLoadStatus.failure,
           failure: _toFailure(event.failure),
         ),
       ),
     );
-    on<DashboardPeriodChanged>(
+    on<ActivityPeriodChanged>(
       (event, emit) => emit(state.copyWith(period: event.period)),
     );
-    on<DashboardFilterChanged>(
+    on<ActivityFilterChanged>(
       (event, emit) => emit(state.copyWith(filter: event.filter)),
     );
-    on<DashboardActivitySaved>(_onActivitySaved);
-    on<DashboardActivityDeleted>(_onActivityDeleted);
-    on<DashboardMutationCompleted>(
+    on<ActivitySaved>(_onActivitySaved);
+    on<ActivityDeleted>(_onActivityDeleted);
+    on<ActivityMutationCompleted>(
       (event, emit) => emit(
         state.copyWith(
-          mutationStatus: DashboardMutationStatus.success,
+          mutationStatus: ActivityMutationStatus.success,
           clearMutationFailure: true,
         ),
       ),
     );
-    on<DashboardMutationFailed>(
+    on<ActivityMutationFailed>(
       (event, emit) => emit(
         state.copyWith(
-          mutationStatus: DashboardMutationStatus.failure,
+          mutationStatus: ActivityMutationStatus.failure,
           mutationFailure: _toFailure(event.failure),
         ),
       ),
     );
-    on<DashboardMutationFeedbackCleared>(
+    on<ActivityMutationFeedbackCleared>(
       (event, emit) => emit(
         state.copyWith(
-          mutationStatus: DashboardMutationStatus.idle,
+          mutationStatus: ActivityMutationStatus.idle,
           clearMutationFailure: true,
           clearMutationType: true,
         ),
@@ -66,42 +66,42 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   final ActivityRepository _repository;
   StreamSubscription? _activitiesSubscription;
 
-  void _onStarted(DashboardStarted event, Emitter<DashboardState> emit) {
+  void _onStarted(ActivitiesStarted event, Emitter<ActivityState> emit) {
     if (_activitiesSubscription != null) return;
-    emit(state.copyWith(loadStatus: DashboardLoadStatus.loading));
+    emit(state.copyWith(loadStatus: ActivityLoadStatus.loading));
     _activitiesSubscription = _repository.watchActivities().listen(
-      (activities) => add(DashboardActivityStreamUpdated(activities)),
+      (activities) => add(ActivitiesStreamUpdated(activities)),
       onError: (Object error, StackTrace stackTrace) {
-        AppLogger.error('DashboardBloc: Erro ao carregar lançamentos: $error');
-        add(DashboardActivityStreamFailed(error));
+        AppLogger.error('ActivityBloc: Erro ao carregar lançamentos: $error');
+        add(ActivitiesStreamFailed(error));
       },
     );
   }
 
   Future<void> _onActivitySaved(
-    DashboardActivitySaved event,
-    Emitter<DashboardState> emit,
+    ActivitySaved event,
+    Emitter<ActivityState> emit,
   ) async {
-    if (state.mutationStatus == DashboardMutationStatus.loading) return;
+    if (state.mutationStatus == ActivityMutationStatus.loading) return;
     emit(
       state.copyWith(
-        mutationStatus: DashboardMutationStatus.loading,
-        mutationType: DashboardMutationType.save,
+        mutationStatus: ActivityMutationStatus.loading,
+        mutationType: ActivityMutationType.save,
         clearMutationFailure: true,
       ),
     );
     try {
       await _repository.saveActivity(event.activity);
       if (!emit.isDone) {
-        emit(state.copyWith(mutationStatus: DashboardMutationStatus.success));
+        emit(state.copyWith(mutationStatus: ActivityMutationStatus.success));
       }
     } catch (error, stackTrace) {
-      AppLogger.error('DashboardBloc: Erro ao salvar lançamento: $error');
+      AppLogger.error('ActivityBloc: Erro ao salvar lançamento: $error');
       AppLogger.error(stackTrace.toString());
       if (!emit.isDone) {
         emit(
           state.copyWith(
-            mutationStatus: DashboardMutationStatus.failure,
+            mutationStatus: ActivityMutationStatus.failure,
             mutationFailure: _toFailure(error),
           ),
         );
@@ -110,29 +110,29 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   }
 
   Future<void> _onActivityDeleted(
-    DashboardActivityDeleted event,
-    Emitter<DashboardState> emit,
+    ActivityDeleted event,
+    Emitter<ActivityState> emit,
   ) async {
-    if (state.mutationStatus == DashboardMutationStatus.loading) return;
+    if (state.mutationStatus == ActivityMutationStatus.loading) return;
     emit(
       state.copyWith(
-        mutationStatus: DashboardMutationStatus.loading,
-        mutationType: DashboardMutationType.delete,
+        mutationStatus: ActivityMutationStatus.loading,
+        mutationType: ActivityMutationType.delete,
         clearMutationFailure: true,
       ),
     );
     try {
       await _repository.deleteActivity(event.activityId);
       if (!emit.isDone) {
-        emit(state.copyWith(mutationStatus: DashboardMutationStatus.success));
+        emit(state.copyWith(mutationStatus: ActivityMutationStatus.success));
       }
     } catch (error, stackTrace) {
-      AppLogger.error('DashboardBloc: Erro ao excluir lançamento: $error');
+      AppLogger.error('ActivityBloc: Erro ao excluir lançamento: $error');
       AppLogger.error(stackTrace.toString());
       if (!emit.isDone) {
         emit(
           state.copyWith(
-            mutationStatus: DashboardMutationStatus.failure,
+            mutationStatus: ActivityMutationStatus.failure,
             mutationFailure: _toFailure(error),
           ),
         );

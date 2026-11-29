@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/widgets/dashboard_bottom_navigation_bar.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_event.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
 import 'package:renda_na_rota/features/auth/domain/enum/auth_operation.dart';
 import 'package:renda_na_rota/features/auth/domain/enum/auth_status.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/activity_summary.dart';
-import 'package:renda_na_rota/features/dashboard/domain/enum/dashboard_period.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_state.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/activity_formatters.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/dashboard_components.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/activity_summary.dart';
+import 'package:renda_na_rota/features/activities/domain/enum/activity_period.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
+import 'package:renda_na_rota/features/activities/presentation/components/activity_formatters.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -46,11 +46,11 @@ class ProfilePage extends StatelessWidget {
         body: SafeArea(
           child: BlocBuilder<AuthBloc, AuthState>(
             builder: (context, authState) =>
-                BlocBuilder<DashboardBloc, DashboardState>(
+                BlocBuilder<ActivityBloc, ActivityState>(
                   builder: (context, dashboardState) {
                     final summary = ActivitySummary.fromActivities(
                       dashboardState.activities,
-                      DashboardPeriod.month,
+                      ActivityPeriod.month,
                     );
                     return ListView(
                       padding: const EdgeInsets.all(20),

@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
 
 class DriverActivityModel extends DriverActivity {
   const DriverActivityModel({

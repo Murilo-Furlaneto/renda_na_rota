@@ -11,9 +11,9 @@ import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
 import 'package:renda_na_rota/features/auth/domain/repository/auth_repository.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
-import 'package:renda_na_rota/features/dashboard/domain/repository/activity_repository.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/domain/repository/activity_repository.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
 import 'package:renda_na_rota/main.dart';
 
 void main() {
@@ -386,19 +386,31 @@ void main() {
 
       await tester.tap(find.byTooltip('Adicionar lançamento'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(0), 'Corrida UberX');
-      await tester.enterText(find.byType(TextFormField).at(1), '48,00');
-      await tester.enterText(find.byType(TextFormField).at(2), '9,50');
-      await tester.enterText(find.byType(TextFormField).at(3), '4,20');
-      await tester.enterText(find.byType(TextFormField).at(4), '8,4');
-      await tester.enterText(find.byType(TextFormField).at(5), '18');
-      await tester.ensureVisible(find.text('Salvar lançamento'));
-      await tester.tap(find.text('Salvar lançamento'));
+      await tester.enterText(
+        find.byKey(const ValueKey('activity-amount')),
+        '48,00',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('activity-distance')),
+        '8,4',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('activity-duration')),
+        '18',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('activity-title')),
+        'Corrida UberX',
+      );
+      expect(find.textContaining('Combustível est.'), findsOneWidget);
+      expect(find.text('R\$ 43,80'), findsOneWidget);
+      await tester.tap(find.text('Salvar Corrida'));
       await tester.pumpAndSettle();
 
       expect(activityRepository.activities, hasLength(1));
-      expect(activityRepository.activities.single.netCents, 3430);
-      expect(find.text('R\$ 34,30'), findsOneWidget);
+      expect(activityRepository.activities.single.fuelCostCents, 420);
+      expect(activityRepository.activities.single.netCents, 4380);
+      expect(find.text('R\$ 43,80'), findsOneWidget);
 
       await tester.tap(find.text('Histórico'));
       await tester.pumpAndSettle();
@@ -407,7 +419,7 @@ void main() {
       await tester.tap(find.text('Corrida UberX'));
       await tester.pumpAndSettle();
       expect(find.text('Detalhes da corrida'), findsOneWidget);
-      expect(find.text('R\$ 34,30'), findsNWidgets(2));
+      expect(find.text('R\$ 43,80'), findsNWidgets(2));
 
       await tester.scrollUntilVisible(
         find.text('Editar'),
@@ -416,9 +428,9 @@ void main() {
       );
       await tester.tap(find.text('Editar'));
       await tester.pumpAndSettle();
-      expect(find.text('Editar lançamento'), findsOneWidget);
+      expect(find.text('Editar Lançamento'), findsOneWidget);
       await tester.enterText(
-        find.byType(TextFormField).at(0),
+        find.byKey(const ValueKey('activity-title')),
         'Corrida Uber Comfort',
       );
       await tester.ensureVisible(find.text('Salvar alterações'));
@@ -443,6 +455,42 @@ void main() {
       expect(find.text('Nenhum lançamento para este filtro.'), findsOneWidget);
     },
   );
+
+  testWidgets('form registra despesa sem estimar combustível', (tester) async {
+    final activityRepository = _FakeActivityRepository();
+    await _pumpLoginApp(
+      tester,
+      _FakeAuthRepository(),
+      activityRepository: activityRepository,
+    );
+    await _login(tester);
+    await tester.tap(find.byTooltip('Adicionar lançamento'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Despesa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Manutenção'));
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-amount')),
+      '120,00',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-title')),
+      'Troca de óleo',
+    );
+    expect(find.text('Distância (km)'), findsNothing);
+    expect(find.textContaining('LUCRO LÍQUIDO ESTIMADO'), findsNothing);
+
+    await tester.tap(find.text('Salvar Despesa'));
+    await tester.pumpAndSettle();
+
+    final expense = activityRepository.activities.single;
+    expect(expense.kind, ActivityKind.expense);
+    expect(expense.category, 'Manutenção');
+    expect(expense.amountCents, 12000);
+    expect(expense.fuelCostCents, 0);
+    expect(expense.netCents, -12000);
+  });
 
   testWidgets('perfil usa dados autenticados e confirma logout', (
     tester,
@@ -479,8 +527,8 @@ Future<void> _pumpLoginApp(
     activities,
     dispose: (_) => activities.close(),
   );
-  getIt.registerFactory<DashboardBloc>(
-    () => DashboardBloc(getIt<ActivityRepository>()),
+  getIt.registerFactory<ActivityBloc>(
+    () => ActivityBloc(getIt<ActivityRepository>()),
   );
   AppRoutes.router.go(AppRoutes.login);
   await tester.pumpWidget(const RendaNaRotaApp());

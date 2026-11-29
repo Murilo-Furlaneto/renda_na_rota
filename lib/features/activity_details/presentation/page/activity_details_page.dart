@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_event.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_state.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/activity_formatters.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
+import 'package:renda_na_rota/features/activities/presentation/components/activity_formatters.dart';
 
 class ActivityDetailsPage extends StatelessWidget {
   const ActivityDetailsPage({required this.activityId, super.key});
@@ -16,7 +16,7 @@ class ActivityDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<DashboardBloc, DashboardState>(
+    return BlocBuilder<ActivityBloc, ActivityState>(
       builder: (context, state) {
         DriverActivity? activity;
         for (final item in state.activities) {
@@ -29,7 +29,7 @@ class ActivityDetailsPage extends StatelessWidget {
           return Scaffold(
             appBar: AppBar(title: const Text('Detalhes do lançamento')),
             body: Center(
-              child: state.loadStatus == DashboardLoadStatus.loading
+              child: state.loadStatus == ActivityLoadStatus.loading
                   ? const CircularProgressIndicator()
                   : const Text('Lançamento não encontrado.'),
             ),
@@ -50,14 +50,14 @@ class _ActivityDetailsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<DashboardBloc, DashboardState>(
+    return BlocListener<ActivityBloc, ActivityState>(
       listenWhen: (previous, current) =>
           previous.mutationStatus != current.mutationStatus,
       listener: (context, state) {
-        if (state.mutationStatus == DashboardMutationStatus.success &&
-            state.mutationType == DashboardMutationType.delete) {
+        if (state.mutationStatus == ActivityMutationStatus.success &&
+            state.mutationType == ActivityMutationType.delete) {
           context.pop();
-        } else if (state.mutationStatus == DashboardMutationStatus.failure) {
+        } else if (state.mutationStatus == ActivityMutationStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -99,10 +99,10 @@ class _ActivityDetailsContent extends StatelessWidget {
               ],
               _DetailsCard(activity: activity),
               const SizedBox(height: 24),
-              BlocBuilder<DashboardBloc, DashboardState>(
+              BlocBuilder<ActivityBloc, ActivityState>(
                 builder: (context, state) {
                   final isBusy =
-                      state.mutationStatus == DashboardMutationStatus.loading;
+                      state.mutationStatus == ActivityMutationStatus.loading;
                   return Row(
                     children: [
                       Expanded(
@@ -165,7 +165,7 @@ class _ActivityDetailsContent extends StatelessWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
-      context.read<DashboardBloc>().add(DashboardActivityDeleted(activity.id));
+      context.read<ActivityBloc>().add(ActivityDeleted(activity.id));
     }
   }
 

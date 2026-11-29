@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/widgets/dashboard_bottom_navigation_bar.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/activity_summary.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_event.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_state.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/activity_tile.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/activity_summary.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
+import 'package:renda_na_rota/features/activities/presentation/components/activity_tile.dart';
 import 'package:renda_na_rota/features/dashboard/presentation/components/dashboard_components.dart';
 import 'package:renda_na_rota/features/dashboard/presentation/components/greeting_header.dart';
 
@@ -25,7 +26,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
-    context.read<DashboardBloc>().add(const DashboardStarted());
+    context.read<ActivityBloc>().add(const ActivitiesStarted());
   }
 
   @override
@@ -37,13 +38,13 @@ class _DashboardPageState extends State<DashboardPage> {
         onProfileTap: () => context.go(AppRoutes.profile),
       ),
       body: SafeArea(
-        child: BlocBuilder<DashboardBloc, DashboardState>(
+        child: BlocBuilder<ActivityBloc, ActivityState>(
           builder: (context, state) {
-            if (state.loadStatus == DashboardLoadStatus.initial ||
-                state.loadStatus == DashboardLoadStatus.loading) {
+            if (state.loadStatus == ActivityLoadStatus.initial ||
+                state.loadStatus == ActivityLoadStatus.loading) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (state.loadStatus == DashboardLoadStatus.failure) {
+            if (state.loadStatus == ActivityLoadStatus.failure) {
               return _DashboardLoadError(
                 message:
                     state.failure?.message ??
@@ -77,14 +78,14 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildContent(
     BuildContext context,
     ThemeData theme,
-    DashboardState state,
+    ActivityState state,
     ActivitySummary summary,
   ) {
     return RefreshIndicator(
       onRefresh: () async {
-        context.read<DashboardBloc>().add(const DashboardStarted());
-        await context.read<DashboardBloc>().stream.firstWhere(
-          (next) => next.loadStatus == DashboardLoadStatus.loaded,
+        context.read<ActivityBloc>().add(const ActivitiesStarted());
+        await context.read<ActivityBloc>().stream.firstWhere(
+          (next) => next.loadStatus == ActivityLoadStatus.loaded,
         );
       },
       child: ListView(
@@ -95,11 +96,10 @@ class _DashboardPageState extends State<DashboardPage> {
                 GreetingHeader(name: authState.user?.name ?? ''),
           ),
           const SizedBox(height: 18),
-          DashboardPeriodSelector(
+          ActivityPeriodSelector(
             selected: state.period,
-            onChanged: (period) => context.read<DashboardBloc>().add(
-              DashboardPeriodChanged(period),
-            ),
+            onChanged: (period) =>
+                context.read<ActivityBloc>().add(ActivityPeriodChanged(period)),
           ),
           const SizedBox(height: 20),
           DashboardBalanceCard(
@@ -179,7 +179,7 @@ class _DashboardLoadError extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () =>
-                  context.read<DashboardBloc>().add(const DashboardStarted()),
+                  context.read<ActivityBloc>().add(const ActivitiesStarted()),
               child: const Text('Tentar novamente'),
             ),
           ],

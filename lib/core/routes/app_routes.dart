@@ -4,13 +4,13 @@ import 'package:renda_na_rota/core/di/injection_container.dart';
 import 'package:renda_na_rota/features/auth/presentation/pages/forgot_password.dart';
 import 'package:renda_na_rota/features/auth/presentation/pages/login_page.dart';
 import 'package:renda_na_rota/features/auth/presentation/pages/sign_up_page.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_event.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/page/activity_details_page.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/page/activity_form_page.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
+import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
+import 'package:renda_na_rota/features/activity_details/presentation/page/activity_details_page.dart';
+import 'package:renda_na_rota/features/activity_form/presentation/page/activity_form_page.dart';
 import 'package:renda_na_rota/features/dashboard/presentation/page/dashboard_page.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/page/history_page.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/page/profile_page.dart';
+import 'package:renda_na_rota/features/history/presentation/page/history_page.dart';
+import 'package:renda_na_rota/features/profile/presentation/page/profile_page.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -42,7 +42,7 @@ class AppRoutes {
       ),
       ShellRoute(
         builder: (context, state, child) => BlocProvider(
-          create: (_) => getIt<DashboardBloc>()..add(const DashboardStarted()),
+          create: (_) => getIt<ActivityBloc>()..add(const ActivitiesStarted()),
           child: child,
         ),
         routes: [

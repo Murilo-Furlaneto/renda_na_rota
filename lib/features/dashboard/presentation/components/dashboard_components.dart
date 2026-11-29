@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:renda_na_rota/features/dashboard/domain/entity/activity_summary.dart';
-import 'package:renda_na_rota/features/dashboard/domain/enum/dashboard_period.dart';
-import 'package:renda_na_rota/features/dashboard/presentation/components/activity_formatters.dart';
+import 'package:renda_na_rota/features/activities/domain/entity/activity_summary.dart';
+import 'package:renda_na_rota/features/activities/domain/enum/activity_period.dart';
+import 'package:renda_na_rota/features/activities/presentation/components/activity_formatters.dart';
 
 class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
   const DashboardAppBar({required this.onProfileTap, super.key});
@@ -70,25 +70,25 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }
 
-class DashboardPeriodSelector extends StatelessWidget {
-  const DashboardPeriodSelector({
+class ActivityPeriodSelector extends StatelessWidget {
+  const ActivityPeriodSelector({
     required this.selected,
     required this.onChanged,
     super.key,
   });
 
-  final DashboardPeriod selected;
-  final ValueChanged<DashboardPeriod> onChanged;
+  final ActivityPeriod selected;
+  final ValueChanged<ActivityPeriod> onChanged;
 
   @override
   Widget build(BuildContext context) {
     const labels = {
-      DashboardPeriod.today: 'Hoje',
-      DashboardPeriod.week: 'Semana',
-      DashboardPeriod.month: 'Mês',
+      ActivityPeriod.today: 'Hoje',
+      ActivityPeriod.week: 'Semana',
+      ActivityPeriod.month: 'Mês',
     };
-    return SegmentedButton<DashboardPeriod>(
-      segments: DashboardPeriod.values
+    return SegmentedButton<ActivityPeriod>(
+      segments: ActivityPeriod.values
           .map(
             (period) =>
                 ButtonSegment(value: period, label: Text(labels[period]!)),
@@ -111,16 +111,16 @@ class DashboardBalanceCard extends StatelessWidget {
   });
 
   final ActivitySummary summary;
-  final DashboardPeriod period;
+  final ActivityPeriod period;
   final bool isVisible;
   final VoidCallback onVisibilityChanged;
 
   @override
   Widget build(BuildContext context) {
     final label = switch (period) {
-      DashboardPeriod.today => 'Saldo líquido de hoje',
-      DashboardPeriod.week => 'Saldo líquido da semana',
-      DashboardPeriod.month => 'Saldo líquido do mês',
+      ActivityPeriod.today => 'Saldo líquido de hoje',
+      ActivityPeriod.week => 'Saldo líquido da semana',
+      ActivityPeriod.month => 'Saldo líquido do mês',
     };
     return Container(
       padding: const EdgeInsets.all(22),
@@ -453,41 +453,6 @@ class RecentActivitiesHeader extends StatelessWidget {
           ),
         ),
         TextButton(onPressed: onViewAll, child: const Text('Ver todas')),
-      ],
-    );
-  }
-}
-
-class DashboardBottomNavigationBar extends StatelessWidget {
-  const DashboardBottomNavigationBar({
-    required this.selectedIndex,
-    required this.onSelected,
-    super.key,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: selectedIndex,
-      backgroundColor: const Color(0xFFF2FCF5),
-      indicatorColor: const Color(0xFFD4E8DC),
-      onDestinationSelected: onSelected,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.grid_view_rounded),
-          label: 'Início',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          label: 'Histórico',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline_rounded),
-          label: 'Perfil',
-        ),
       ],
     );
   }
