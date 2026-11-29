@@ -5,4 +5,5 @@ enum AuthOperation {
   signUp,
   googleSignUp,
   passwordReset,
+  signOut,
 }

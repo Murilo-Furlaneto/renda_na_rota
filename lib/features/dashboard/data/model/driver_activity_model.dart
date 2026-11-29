@@ -1,0 +1,70 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
+
+class DriverActivityModel extends DriverActivity {
+  const DriverActivityModel({
+    required super.id,
+    required super.kind,
+    required super.title,
+    required super.category,
+    required super.occurredAt,
+    required super.amountCents,
+    super.platformFeeCents,
+    super.fuelCostCents,
+    super.distanceKm,
+    super.durationMinutes,
+    super.origin,
+    super.destination,
+    super.note,
+  });
+
+  factory DriverActivityModel.fromDocument(
+    DocumentSnapshot<Map<String, dynamic>> document,
+  ) {
+    final data = document.data();
+    if (data == null) {
+      throw FormatException('Lançamento sem conteúdo: ${document.id}');
+    }
+    final kindValue = data['kind'];
+    if (kindValue != ActivityKind.trip.name &&
+        kindValue != ActivityKind.expense.name) {
+      throw FormatException('Tipo de lançamento inválido: ${document.id}');
+    }
+    final occurredAt = data['occurredAt'];
+    if (occurredAt is! Timestamp) {
+      throw FormatException('Data de lançamento inválida: ${document.id}');
+    }
+    return DriverActivityModel(
+      id: document.id,
+      kind: kindValue == ActivityKind.trip.name
+          ? ActivityKind.trip
+          : ActivityKind.expense,
+      title: data['title'] as String,
+      category: data['category'] as String,
+      occurredAt: occurredAt.toDate(),
+      amountCents: data['amountCents'] as int,
+      platformFeeCents: data['platformFeeCents'] as int? ?? 0,
+      fuelCostCents: data['fuelCostCents'] as int? ?? 0,
+      distanceKm: (data['distanceKm'] as num?)?.toDouble() ?? 0,
+      durationMinutes: data['durationMinutes'] as int? ?? 0,
+      origin: data['origin'] as String? ?? '',
+      destination: data['destination'] as String? ?? '',
+      note: data['note'] as String? ?? '',
+    );
+  }
+
+  Map<String, Object?> toMap() => {
+    'kind': kind.name,
+    'title': title,
+    'category': category,
+    'occurredAt': Timestamp.fromDate(occurredAt),
+    'amountCents': amountCents,
+    'platformFeeCents': platformFeeCents,
+    'fuelCostCents': fuelCostCents,
+    'distanceKm': distanceKm,
+    'durationMinutes': durationMinutes,
+    'origin': origin,
+    'destination': destination,
+    'note': note,
+  };
+}

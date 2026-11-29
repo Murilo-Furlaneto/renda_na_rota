@@ -3,10 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_event.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
-import 'package:renda_na_rota/features/domain/entity/user_entity.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_operation.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_status.dart';
-import 'package:renda_na_rota/features/domain/repository/auth_repository.dart';
+import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_operation.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_status.dart';
+import 'package:renda_na_rota/features/auth/domain/repository/auth_repository.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc(this._repository) : super(_initialState(_repository)) {
@@ -15,6 +15,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSignUpRequested>(_onSignUpRequested);
     on<AuthGoogleSignUpRequested>(_onGoogleSignUpRequested);
     on<AuthPasswordResetRequested>(_onPasswordResetRequested);
+    on<AuthSignOutRequested>(_onSignOutRequested);
   }
 
   final AuthRepository _repository;
@@ -143,6 +144,37 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           status: AuthStatus.success,
           operation: AuthOperation.passwordReset,
           user: state.user,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onSignOutRequested(
+    AuthSignOutRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (state.status == AuthStatus.loading) return;
+    emit(
+      AuthState(
+        status: AuthStatus.loading,
+        operation: AuthOperation.signOut,
+        user: state.user,
+      ),
+    );
+    final result = await _repository.signOut();
+    result.fold(
+      (failure) => emit(
+        AuthState(
+          status: AuthStatus.failure,
+          operation: AuthOperation.signOut,
+          user: state.user,
+          failure: failure,
+        ),
+      ),
+      (_) => emit(
+        const AuthState(
+          status: AuthStatus.success,
+          operation: AuthOperation.signOut,
         ),
       ),
     );

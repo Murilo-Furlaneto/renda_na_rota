@@ -5,8 +5,8 @@ import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/errors/firebase_auth_exception_extension.dart';
 import 'package:renda_na_rota/core/log/app_logger.dart';
 import 'package:renda_na_rota/features/auth/data/model/user_credential_model.dart';
-import 'package:renda_na_rota/features/domain/entity/user_entity.dart';
-import 'package:renda_na_rota/features/domain/repository/auth_repository.dart';
+import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
+import 'package:renda_na_rota/features/auth/domain/repository/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._firebaseAuth, this._googleSignIn);
@@ -31,6 +31,22 @@ class AuthRepositoryImpl implements AuthRepository {
       return left(AuthFailure(message: e.passwordResetUserMessage));
     } catch (e) {
       AppLogger.error('$_className: Erro ao redefinir senha: $e');
+      return left(const AuthFailure(message: _unexpectedErrorMessage));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> signOut() async {
+    try {
+      await _firebaseAuth.signOut();
+      return right(unit);
+    } on FirebaseAuthException catch (e) {
+      AppLogger.error(
+        '$_className: Erro ao sair da conta [${e.code}]: ${e.message}',
+      );
+      return left(AuthFailure(message: e.userMessage));
+    } catch (e) {
+      AppLogger.error('$_className: Erro ao sair da conta: $e');
       return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }

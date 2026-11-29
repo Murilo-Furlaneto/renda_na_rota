@@ -6,8 +6,8 @@ import 'package:renda_na_rota/core/validators/auth_validators.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_event.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_operation.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_status.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_operation.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_status.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -64,18 +64,8 @@ class _LoginPageState extends State<LoginPage> {
             ..showSnackBar(SnackBar(content: Text(failure.message)));
           return;
         }
-        final name = state.user?.name.trim() ?? '';
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                name.isEmpty
-                    ? 'Login realizado com sucesso.'
-                    : 'Bem-vindo(a), $name!',
-              ),
-            ),
-          );
+
+        context.go(AppRoutes.dashboard);
       },
       child: Scaffold(
         body: SafeArea(

@@ -6,8 +6,8 @@ import 'package:renda_na_rota/core/validators/auth_validators.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_event.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_operation.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_status.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_operation.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_status.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});

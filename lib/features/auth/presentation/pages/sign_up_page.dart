@@ -6,8 +6,8 @@ import 'package:renda_na_rota/core/validators/auth_validators.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_event.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_operation.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_status.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_operation.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_status.dart';
 
 class SingUpPage extends StatefulWidget {
   const SingUpPage({super.key});
@@ -84,17 +84,7 @@ class _SingUpPageState extends State<SingUpPage> {
             ..showSnackBar(SnackBar(content: Text(failure.message)));
           return;
         }
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                state.operation == AuthOperation.googleSignUp
-                    ? 'Conta Google conectada com sucesso.'
-                    : 'Conta criada com sucesso.',
-              ),
-            ),
-          );
+        context.go(AppRoutes.dashboard);
       },
       child: Scaffold(
         appBar: AppBar(

@@ -9,8 +9,11 @@ import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/errors/firebase_auth_exception_extension.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:renda_na_rota/features/domain/entity/user_entity.dart';
-import 'package:renda_na_rota/features/domain/repository/auth_repository.dart';
+import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
+import 'package:renda_na_rota/features/auth/domain/repository/auth_repository.dart';
+import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/dashboard/domain/repository/activity_repository.dart';
+import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:renda_na_rota/main.dart';
 
 void main() {
@@ -89,7 +92,7 @@ void main() {
     expect(repository.loginCalls, 1);
     expect(repository.lastEmail, 'motorista@example.com');
     expect(repository.lastPassword, 'senha123');
-    expect(find.text('Bem-vindo(a), Motorista!'), findsOneWidget);
+    expect(find.text('Painel principal'), findsOneWidget);
   });
 
   testWidgets('login rejeita e-mail inválido e exibe falha do repositório', (
@@ -150,7 +153,7 @@ void main() {
 
       repository.loginGate!.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Bem-vindo(a), Motorista!'), findsOneWidget);
+      expect(find.text('Olá, Motorista! 👋'), findsOneWidget);
     },
   );
 
@@ -177,7 +180,7 @@ void main() {
     repository.googleLoginFailure = null;
     await tester.tap(find.text('Continuar com o Google'));
     await tester.pumpAndSettle();
-    expect(find.text('Bem-vindo(a), Motorista!'), findsOneWidget);
+    expect(find.text('Painel principal'), findsOneWidget);
     expect(repository.googleLoginCalls, 3);
   });
 
@@ -216,7 +219,7 @@ void main() {
     await tester.tap(find.text('Cadastrar com o Google'));
     await tester.pumpAndSettle();
     expect(repository.googleLoginCalls, 2);
-    expect(find.text('Conta Google conectada com sucesso.'), findsOneWidget);
+    expect(find.text('Painel principal'), findsOneWidget);
   });
 
   testWidgets('cadastro valida os campos e mostra erro do Firebase', (
@@ -281,7 +284,7 @@ void main() {
     expect(repository.lastName, 'Ana Motorista');
     expect(repository.lastEmail, 'ana@example.com');
     expect(repository.lastPassword, 'ABC@123');
-    expect(find.text('Conta criada com sucesso.'), findsOneWidget);
+    expect(find.text('Painel principal'), findsOneWidget);
   });
 
   testWidgets('recuperação valida e-mail e exibe falha do repositório', (
@@ -367,18 +370,131 @@ void main() {
     expect(find.text('E-mail enviado!'), findsOneWidget);
     expect(find.text('E-mail ou senha incorretos.'), findsNothing);
   });
+
+  testWidgets(
+    'dashboard registra lançamentos e atualiza histórico e detalhes',
+    (tester) async {
+      final authRepository = _FakeAuthRepository();
+      final activityRepository = _FakeActivityRepository();
+      await _pumpLoginApp(
+        tester,
+        authRepository,
+        activityRepository: activityRepository,
+      );
+      await _login(tester);
+      expect(find.text('Painel principal'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Adicionar lançamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Corrida UberX');
+      await tester.enterText(find.byType(TextFormField).at(1), '48,00');
+      await tester.enterText(find.byType(TextFormField).at(2), '9,50');
+      await tester.enterText(find.byType(TextFormField).at(3), '4,20');
+      await tester.enterText(find.byType(TextFormField).at(4), '8,4');
+      await tester.enterText(find.byType(TextFormField).at(5), '18');
+      await tester.ensureVisible(find.text('Salvar lançamento'));
+      await tester.tap(find.text('Salvar lançamento'));
+      await tester.pumpAndSettle();
+
+      expect(activityRepository.activities, hasLength(1));
+      expect(activityRepository.activities.single.netCents, 3430);
+      expect(find.text('R\$ 34,30'), findsOneWidget);
+
+      await tester.tap(find.text('Histórico'));
+      await tester.pumpAndSettle();
+      expect(find.text('Minhas corridas e gastos'), findsOneWidget);
+      expect(find.text('Corrida UberX'), findsOneWidget);
+      await tester.tap(find.text('Corrida UberX'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detalhes da corrida'), findsOneWidget);
+      expect(find.text('R\$ 34,30'), findsNWidgets(2));
+
+      await tester.scrollUntilVisible(
+        find.text('Editar'),
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Editar lançamento'), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'Corrida Uber Comfort',
+      );
+      await tester.ensureVisible(find.text('Salvar alterações'));
+      await tester.tap(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
+      expect(find.text('Corrida Uber Comfort'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Corrida Uber Comfort'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Excluir'),
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Excluir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Excluir').last);
+      await tester.pumpAndSettle();
+      expect(activityRepository.activities, isEmpty);
+      expect(find.text('Nenhum lançamento para este filtro.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('perfil usa dados autenticados e confirma logout', (
+    tester,
+  ) async {
+    final repository = _FakeAuthRepository();
+    await _pumpLoginApp(tester, repository);
+    await _login(tester);
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Motorista'), findsOneWidget);
+    expect(find.text('driver@example.com'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Sair da conta'));
+    await tester.tap(find.text('Sair da conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sair').last);
+    await tester.pumpAndSettle();
+    expect(repository.signOutCalls, 1);
+    expect(find.text('Entrar na conta'), findsOneWidget);
+  });
 }
 
 Future<void> _pumpLoginApp(
   WidgetTester tester,
-  _FakeAuthRepository repository,
-) async {
+  _FakeAuthRepository repository, {
+  _FakeActivityRepository? activityRepository,
+}) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await getIt.reset();
   getIt.registerSingleton<AuthRepository>(repository);
   getIt.registerFactory<AuthBloc>(() => AuthBloc(getIt<AuthRepository>()));
+  final activities = activityRepository ?? _FakeActivityRepository();
+  getIt.registerSingleton<ActivityRepository>(
+    activities,
+    dispose: (_) => activities.close(),
+  );
+  getIt.registerFactory<DashboardBloc>(
+    () => DashboardBloc(getIt<ActivityRepository>()),
+  );
   AppRoutes.router.go(AppRoutes.login);
   await tester.pumpWidget(const RendaNaRotaApp());
+  await tester.pumpAndSettle();
+}
+
+Future<void> _login(WidgetTester tester) async {
+  await tester.enterText(
+    find.byType(TextFormField).at(0),
+    'driver@example.com',
+  );
+  await tester.enterText(find.byType(TextFormField).at(1), 'Driver@123');
+  await tester.ensureVisible(find.text('Entrar'));
+  await tester.tap(find.text('Entrar'));
   await tester.pumpAndSettle();
 }
 
@@ -416,6 +532,7 @@ class _FakeAuthRepository implements AuthRepository {
   Failure? signUpFailure;
   Failure? forgotPasswordFailure;
   Completer<void>? loginGate;
+  int signOutCalls = 0;
 
   @override
   Future<Either<Failure, UserEntity>> login(
@@ -474,11 +591,62 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, Unit>> signOut() async {
+    signOutCalls++;
+    return right(unit);
+  }
+
+  @override
   Either<Failure, User?> hasUser() {
     final failure = sessionFailure;
     if (failure != null) {
       return left(failure);
     }
     return right(null);
+  }
+}
+
+class _FakeActivityRepository implements ActivityRepository {
+  final _activities = <DriverActivity>[];
+  final _controller = StreamController<List<DriverActivity>>.broadcast();
+  List<DriverActivity> get activities => List.unmodifiable(_activities);
+
+  Future<void> close() => _controller.close();
+
+  @override
+  Stream<List<DriverActivity>> watchActivities() async* {
+    yield List.unmodifiable(_activities);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<DriverActivity> saveActivity(DriverActivity activity) async {
+    final saved = activity.id.isEmpty
+        ? DriverActivity(
+            id: 'test-${_activities.length + 1}',
+            kind: activity.kind,
+            title: activity.title,
+            category: activity.category,
+            occurredAt: activity.occurredAt,
+            amountCents: activity.amountCents,
+            platformFeeCents: activity.platformFeeCents,
+            fuelCostCents: activity.fuelCostCents,
+            distanceKm: activity.distanceKm,
+            durationMinutes: activity.durationMinutes,
+            origin: activity.origin,
+            destination: activity.destination,
+            note: activity.note,
+          )
+        : activity;
+    _activities.removeWhere((item) => item.id == saved.id);
+    _activities.add(saved);
+    _controller.add(List.unmodifiable(_activities));
+    return saved;
+  }
+
+  @override
+  Future<void> deleteActivity(String activityId) async {
+    _activities.removeWhere((item) => item.id == activityId);
+    _controller.add(List.unmodifiable(_activities));
   }
 }

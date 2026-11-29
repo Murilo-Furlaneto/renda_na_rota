@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:renda_na_rota/core/errors/failure.dart';
-import 'package:renda_na_rota/features/domain/entity/user_entity.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_operation.dart';
-import 'package:renda_na_rota/features/domain/enum/auth_status.dart';
+import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_operation.dart';
+import 'package:renda_na_rota/features/auth/domain/enum/auth_status.dart';
 
 class AuthState extends Equatable {
   const AuthState({

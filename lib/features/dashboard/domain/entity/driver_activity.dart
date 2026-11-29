@@ -1,0 +1,59 @@
+import 'package:equatable/equatable.dart';
+
+enum ActivityKind { trip, expense }
+
+class DriverActivity extends Equatable {
+  const DriverActivity({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.category,
+    required this.occurredAt,
+    required this.amountCents,
+    this.platformFeeCents = 0,
+    this.fuelCostCents = 0,
+    this.distanceKm = 0,
+    this.durationMinutes = 0,
+    this.origin = '',
+    this.destination = '',
+    this.note = '',
+  });
+
+  final String id;
+  final ActivityKind kind;
+  final String title;
+  final String category;
+  final DateTime occurredAt;
+  final int amountCents;
+  final int platformFeeCents;
+  final int fuelCostCents;
+  final double distanceKm;
+  final int durationMinutes;
+  final String origin;
+  final String destination;
+  final String note;
+
+  int get netCents => kind == ActivityKind.trip
+      ? amountCents - platformFeeCents - fuelCostCents
+      : -amountCents;
+
+  int get receivedCents =>
+      kind == ActivityKind.trip ? amountCents - platformFeeCents : 0;
+
+  @override
+  List<Object> get props => [
+    id,
+    kind,
+    title,
+    category,
+    occurredAt,
+    amountCents,
+    platformFeeCents,
+    fuelCostCents,
+    distanceKm,
+    durationMinutes,
+    origin,
+    destination,
+    note,
+  ];
+}

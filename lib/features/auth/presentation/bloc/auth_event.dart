@@ -48,3 +48,7 @@ final class AuthPasswordResetRequested extends AuthEvent {
   @override
   List<Object> get props => [email];
 }
+
+final class AuthSignOutRequested extends AuthEvent {
+  const AuthSignOutRequested();
+}

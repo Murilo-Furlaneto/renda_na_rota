@@ -1,0 +1,403 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/routes/app_routes.dart';
+import 'package:renda_na_rota/features/dashboard/domain/entity/driver_activity.dart';
+import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_event.dart';
+import 'package:renda_na_rota/features/dashboard/presentation/bloc/dashboard_state.dart';
+import 'package:renda_na_rota/features/dashboard/presentation/components/activity_formatters.dart';
+
+class ActivityDetailsPage extends StatelessWidget {
+  const ActivityDetailsPage({required this.activityId, super.key});
+
+  final String activityId;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<DashboardBloc, DashboardState>(
+      builder: (context, state) {
+        DriverActivity? activity;
+        for (final item in state.activities) {
+          if (item.id == activityId) {
+            activity = item;
+            break;
+          }
+        }
+        if (activity == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Detalhes do lançamento')),
+            body: Center(
+              child: state.loadStatus == DashboardLoadStatus.loading
+                  ? const CircularProgressIndicator()
+                  : const Text('Lançamento não encontrado.'),
+            ),
+          );
+        }
+        return _ActivityDetailsContent(activity: activity);
+      },
+    );
+  }
+}
+
+class _ActivityDetailsContent extends StatelessWidget {
+  const _ActivityDetailsContent({required this.activity});
+
+  final DriverActivity activity;
+
+  bool get _isTrip => activity.kind == ActivityKind.trip;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<DashboardBloc, DashboardState>(
+      listenWhen: (previous, current) =>
+          previous.mutationStatus != current.mutationStatus,
+      listener: (context, state) {
+        if (state.mutationStatus == DashboardMutationStatus.success &&
+            state.mutationType == DashboardMutationType.delete) {
+          context.pop();
+        } else if (state.mutationStatus == DashboardMutationStatus.failure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                state.mutationFailure?.message ??
+                    'Não foi possível excluir o lançamento.',
+              ),
+            ),
+          );
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF2FCF5),
+        appBar: AppBar(
+          leading: IconButton(
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+          title: Text(_isTrip ? 'Detalhes da corrida' : 'Detalhes da despesa'),
+          backgroundColor: const Color(0xFFF2FCF5),
+          actions: [
+            IconButton(
+              tooltip: 'Copiar resumo',
+              onPressed: () => _copyDetails(context),
+              icon: const Icon(Icons.share_outlined),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              _MainActivityCard(activity: activity),
+              const SizedBox(height: 18),
+              if (_isTrip) ...[
+                _RouteCard(activity: activity),
+                const SizedBox(height: 18),
+                _FinancialBreakdown(activity: activity),
+                const SizedBox(height: 18),
+              ],
+              _DetailsCard(activity: activity),
+              const SizedBox(height: 24),
+              BlocBuilder<DashboardBloc, DashboardState>(
+                builder: (context, state) {
+                  final isBusy =
+                      state.mutationStatus == DashboardMutationStatus.loading;
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: isBusy
+                              ? null
+                              : () => _confirmDelete(context),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFC62828),
+                            side: const BorderSide(color: Color(0xFFFFCDD2)),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          label: const Text('Excluir'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: isBusy
+                              ? null
+                              : () => context.push(
+                                  AppRoutes.editActivityPath(activity.id),
+                                ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF004D36),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          icon: const Icon(Icons.edit_rounded),
+                          label: const Text('Editar'),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Excluir lançamento?'),
+        content: const Text('Esta ação não pode ser desfeita.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      context.read<DashboardBloc>().add(DashboardActivityDeleted(activity.id));
+    }
+  }
+
+  void _copyDetails(BuildContext context) {
+    Clipboard.setData(
+      ClipboardData(
+        text:
+            '${activity.title} • ${formatActivityDate(activity.occurredAt)} • ${formatCurrencyCents(activity.netCents)}',
+      ),
+    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Resumo copiado.')));
+  }
+}
+
+class _MainActivityCard extends StatelessWidget {
+  const _MainActivityCard({required this.activity});
+
+  final DriverActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final isTrip = activity.kind == ActivityKind.trip;
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: const Color(0xFF004D36),
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                activity.category.toUpperCase(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                '${formatActivityDate(activity.occurredAt)} • ${formatActivityTime(activity.occurredAt)}',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Text(
+            isTrip ? 'Lucro líquido estimado' : 'Valor da despesa',
+            style: const TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '${activity.netCents < 0 ? '−' : ''}${formatCurrencyCents(activity.netCents.abs())}',
+            style: const TextStyle(
+              fontSize: 34,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(activity.title, style: const TextStyle(color: Colors.white70)),
+          if (isTrip) ...[
+            const SizedBox(height: 16),
+            Text(
+              '${activity.distanceKm.toStringAsFixed(1)} km • ${activity.durationMinutes} min',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RouteCard extends StatelessWidget {
+  const _RouteCard({required this.activity});
+
+  final DriverActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    if (activity.origin.isEmpty && activity.destination.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return _DetailSection(
+      title: 'TRAJETO',
+      children: [
+        if (activity.origin.isNotEmpty)
+          _DetailRow(label: 'Origem', value: activity.origin),
+        if (activity.destination.isNotEmpty)
+          _DetailRow(label: 'Destino', value: activity.destination),
+      ],
+    );
+  }
+}
+
+class _FinancialBreakdown extends StatelessWidget {
+  const _FinancialBreakdown({required this.activity});
+
+  final DriverActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    return _DetailSection(
+      title: 'DEMONSTRATIVO FINANCEIRO',
+      children: [
+        _DetailRow(
+          label: 'Valor bruto',
+          value: formatCurrencyCents(activity.amountCents),
+        ),
+        _DetailRow(
+          label: 'Taxa da plataforma',
+          value: '− ${formatCurrencyCents(activity.platformFeeCents)}',
+        ),
+        _DetailRow(
+          label: 'Combustível estimado',
+          value: '− ${formatCurrencyCents(activity.fuelCostCents)}',
+        ),
+        _DetailRow(
+          label: 'Saldo líquido estimado',
+          value: formatCurrencyCents(activity.netCents),
+          emphasize: true,
+        ),
+      ],
+    );
+  }
+}
+
+class _DetailsCard extends StatelessWidget {
+  const _DetailsCard({required this.activity});
+
+  final DriverActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    return _DetailSection(
+      title: 'INFORMAÇÕES',
+      children: [
+        _DetailRow(label: 'Categoria', value: activity.category),
+        _DetailRow(
+          label: 'Data',
+          value:
+              '${formatActivityDate(activity.occurredAt)} • ${formatActivityTime(activity.occurredAt)}',
+        ),
+        if (activity.note.isNotEmpty)
+          _DetailRow(label: 'Observação', value: activity.note),
+      ],
+    );
+  }
+}
+
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE3EDE6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+              color: Color(0xFF707973),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.label,
+    required this.value,
+    this.emphasize = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(color: Color(0xFF707973), fontSize: 13),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: emphasize
+                    ? const Color(0xFF006C4C)
+                    : const Color(0xFF191C1A),
+                fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

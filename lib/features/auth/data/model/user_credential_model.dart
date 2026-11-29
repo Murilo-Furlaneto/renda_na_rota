@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:renda_na_rota/features/domain/entity/user_entity.dart';
+import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
 
 class UserCredentialModel extends UserEntity {
   const UserCredentialModel({required super.name, required super.email});
