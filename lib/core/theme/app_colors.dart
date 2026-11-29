@@ -14,14 +14,14 @@ abstract class AppColors {
   static const Color onSecondaryContainer = Color(0xFF51685C);
 
   // Superfícies e Fundos (Light)
-  static const Color surface = Color(0xFFF2FCF5);
+  static const Color surface = Color(0xFFF6F7F5);
   static const Color onSurface = Color(0xFF141D19);
-  static const Color surfaceVariant = Color(0xFFDBE5DE);
+  static const Color surfaceVariant = Color(0xFFDDE2DE);
   static const Color onSurfaceVariant = Color(0xFF3F4943);
-  static const Color surfaceContainerLow = Color(0xFFECF6EF);
-  static const Color surfaceContainer = Color(0xFFE6F0E9);
-  static const Color surfaceContainerHigh = Color(0xFFE0EBE4);
-  static const Color surfaceContainerHighest = Color(0xFFDBE5DE);
+  static const Color surfaceContainerLow = Color(0xFFF0F2EF);
+  static const Color surfaceContainer = Color(0xFFE9ECE9);
+  static const Color surfaceContainerHigh = Color(0xFFE2E5E2);
+  static const Color surfaceContainerHighest = Color(0xFFDDE1DD);
   static const Color surfaceContainerLowest = Color(0xFFFFFFFF);
 
   // Status e Erros

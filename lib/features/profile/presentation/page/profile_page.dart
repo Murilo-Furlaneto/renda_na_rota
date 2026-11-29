@@ -38,10 +38,10 @@ class ProfilePage extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2FCF5),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(
           title: const Text('Meu perfil'),
-          backgroundColor: const Color(0xFFF2FCF5),
+          backgroundColor: Theme.of(context).colorScheme.surface,
         ),
         body: SafeArea(
           child: BlocBuilder<AuthBloc, AuthState>(

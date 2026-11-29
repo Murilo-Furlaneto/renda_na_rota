@@ -33,7 +33,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF2FCF5),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: DashboardAppBar(
         onProfileTap: () => context.go(AppRoutes.profile),
       ),

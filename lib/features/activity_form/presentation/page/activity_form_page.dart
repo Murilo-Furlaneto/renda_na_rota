@@ -115,12 +115,12 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2FCF5),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(
           title: Text(
             existing == null ? 'Adicionar Lançamento' : 'Editar Lançamento',
           ),
-          backgroundColor: const Color(0xFFF2FCF5),
+          backgroundColor: Theme.of(context).colorScheme.surface,
           leading: IconButton(
             tooltip: 'Fechar',
             onPressed: () => context.pop(),
@@ -258,7 +258,7 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF2FCF5),
+                    color: Theme.of(context).colorScheme.surface,
                     border: Border(
                       top: BorderSide(
                         color: const Color(0xFFE3EDE6).withValues(alpha: 0.8),

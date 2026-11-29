@@ -1,9 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_event.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
-import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
 import 'package:renda_na_rota/features/auth/domain/enum/auth_operation.dart';
 import 'package:renda_na_rota/features/auth/domain/enum/auth_status.dart';
 import 'package:renda_na_rota/features/auth/domain/repository/auth_repository.dart';
@@ -28,7 +26,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         operation: AuthOperation.session,
         failure: failure,
       ),
-      (user) => AuthState(user: _toEntity(user)),
+      (user) => AuthState(user: user),
     );
   }
 
@@ -214,10 +212,5 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         AuthState(status: AuthStatus.success, operation: operation, user: user),
       ),
     );
-  }
-
-  static UserEntity? _toEntity(User? user) {
-    if (user == null) return null;
-    return UserEntity(name: user.displayName ?? '', email: user.email ?? '');
   }
 }

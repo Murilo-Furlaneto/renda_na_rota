@@ -167,12 +167,14 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Either<Failure, User?> hasUser() {
+  Either<Failure, UserEntity?> hasUser() {
     try {
       AppLogger.info('$_className: Verificando usuário autenticado.');
       final user = _firebaseAuth.currentUser;
       AppLogger.debug('$_className: Usuário encontrado: ${user?.email}');
-      return right(user);
+      return right(
+        user == null ? null : UserCredentialModel.fromFirebaseUser(user),
+      );
     } on FirebaseAuthException catch (e) {
       AppLogger.error(
         '$_className: Erro ao verificar usuário [${e.code}]: ${e.message}',

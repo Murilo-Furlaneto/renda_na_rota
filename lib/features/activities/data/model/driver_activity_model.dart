@@ -50,7 +50,7 @@ class DriverActivityModel extends DriverActivity {
           : ActivityKind.expense,
       title: data['title'] as String,
       category: data['category'] as String,
-      occurredAt: occurredAt.toDate(),
+      occurredAt: occurredAt.toDate().toLocal(),
       amountCents: data['amountCents'] as int,
       platformFeeCents: data['platformFeeCents'] as int? ?? 0,
       fuelCostCents: fuelCostCents,

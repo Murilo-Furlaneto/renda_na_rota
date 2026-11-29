@@ -69,14 +69,14 @@ class _ActivityDetailsContent extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2FCF5),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(
           leading: IconButton(
             onPressed: () => context.pop(),
             icon: const Icon(Icons.arrow_back_rounded),
           ),
           title: Text(_isTrip ? 'Detalhes da corrida' : 'Detalhes da despesa'),
-          backgroundColor: const Color(0xFFF2FCF5),
+          backgroundColor: Theme.of(context).colorScheme.surface,
           actions: [
             IconButton(
               tooltip: 'Copiar resumo',

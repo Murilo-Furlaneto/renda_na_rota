@@ -23,9 +23,15 @@ class UserCredentialModel extends UserEntity {
       UserCredentialModel.fromMap(json.decode(source));
 
   factory UserCredentialModel.fromUserFirebase(UserCredential firebaseUser) {
-    return UserCredentialModel(
-      name: firebaseUser.user?.displayName ?? '',
-      email: firebaseUser.user?.email ?? 'Sem email cadastrado',
-    );
+    final user = firebaseUser.user;
+    return user == null
+        ? const UserCredentialModel(name: '', email: 'Sem email cadastrado')
+        : UserCredentialModel.fromFirebaseUser(user);
   }
+
+  factory UserCredentialModel.fromFirebaseUser(User firebaseUser) =>
+      UserCredentialModel(
+        name: firebaseUser.displayName ?? '',
+        email: firebaseUser.email ?? 'Sem email cadastrado',
+      );
 }

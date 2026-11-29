@@ -7,7 +7,6 @@ import 'package:fpdart/fpdart.dart';
 import 'package:renda_na_rota/core/di/injection_container.dart';
 import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/core/errors/firebase_auth_exception_extension.dart';
-import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/domain/entity/user_entity.dart';
 import 'package:renda_na_rota/features/auth/domain/repository/auth_repository.dart';
@@ -125,6 +124,21 @@ void main() {
     await _pumpLoginApp(tester, repository);
 
     expect(find.text('Não foi possível verificar a sessão.'), findsOneWidget);
+  });
+
+  testWidgets('restaura sessão existente diretamente no dashboard', (
+    tester,
+  ) async {
+    final repository = _FakeAuthRepository()
+      ..sessionUser = const UserEntity(
+        name: 'Motorista',
+        email: 'driver@example.com',
+      );
+    await _pumpLoginApp(tester, repository);
+
+    expect(find.text('Painel principal'), findsOneWidget);
+    expect(find.text('Olá, Motorista! 👋'), findsOneWidget);
+    expect(find.text('Entrar na conta'), findsNothing);
   });
 
   testWidgets(
@@ -538,7 +552,6 @@ Future<void> _pumpLoginApp(
   getIt.registerFactory<ActivityBloc>(
     () => ActivityBloc(getIt<ActivityRepository>()),
   );
-  AppRoutes.router.go(AppRoutes.login);
   await tester.pumpWidget(const RendaNaRotaApp());
   await tester.pumpAndSettle();
 }
@@ -585,6 +598,7 @@ class _FakeAuthRepository implements AuthRepository {
   Failure? googleLoginFailure;
   Failure? loginFailure;
   Failure? sessionFailure;
+  UserEntity? sessionUser;
   Failure? signUpFailure;
   Failure? forgotPasswordFailure;
   Completer<void>? loginGate;
@@ -653,12 +667,12 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Either<Failure, User?> hasUser() {
+  Either<Failure, UserEntity?> hasUser() {
     final failure = sessionFailure;
     if (failure != null) {
       return left(failure);
     }
-    return right(null);
+    return right(sessionUser);
   }
 }
 

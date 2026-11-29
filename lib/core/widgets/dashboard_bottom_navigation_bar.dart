@@ -14,7 +14,7 @@ class DashboardBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return NavigationBar(
       selectedIndex: selectedIndex,
-      backgroundColor: const Color(0xFFF2FCF5),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       indicatorColor: const Color(0xFFD4E8DC),
       onDestinationSelected: onSelected,
       destinations: const [
