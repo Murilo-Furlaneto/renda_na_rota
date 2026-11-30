@@ -514,6 +514,53 @@ void main() {
     expect(expense.netCents, -12000);
   });
 
+  testWidgets(
+    'exibe falha de leitura retornada pelo repositório de atividades',
+    (tester) async {
+      final repository = _FakeActivityRepository()
+        ..watchFailure = const ServerFailure(
+          message: 'Falha ao carregar lançamentos.',
+        );
+      await _pumpLoginApp(
+        tester,
+        _FakeAuthRepository(),
+        activityRepository: repository,
+      );
+      await _login(tester);
+
+      expect(find.text('Falha ao carregar lançamentos.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('exibe falha de gravação retornada pelo repositório', (
+    tester,
+  ) async {
+    final repository = _FakeActivityRepository()
+      ..saveFailure = const ServerFailure(message: 'Falha ao salvar corrida.');
+    await _pumpLoginApp(
+      tester,
+      _FakeAuthRepository(),
+      activityRepository: repository,
+    );
+    await _login(tester);
+    await tester.tap(find.byTooltip('Adicionar lançamento'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-amount')),
+      '20,00',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-title')),
+      'Corrida de teste',
+    );
+    await tester.tap(find.text('Salvar Corrida'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Falha ao salvar corrida.'), findsOneWidget);
+    expect(find.text('Adicionar Lançamento'), findsOneWidget);
+    expect(repository.activities, isEmpty);
+  });
+
   testWidgets('perfil usa dados autenticados e confirma logout', (
     tester,
   ) async {
@@ -679,18 +726,30 @@ class _FakeAuthRepository implements AuthRepository {
 class _FakeActivityRepository implements ActivityRepository {
   final _activities = <DriverActivity>[];
   final _controller = StreamController<List<DriverActivity>>.broadcast();
+  Failure? watchFailure;
+  Failure? saveFailure;
+  Failure? deleteFailure;
   List<DriverActivity> get activities => List.unmodifiable(_activities);
 
   Future<void> close() => _controller.close();
 
   @override
-  Stream<List<DriverActivity>> watchActivities() async* {
-    yield List.unmodifiable(_activities);
-    yield* _controller.stream;
+  Stream<Either<Failure, List<DriverActivity>>> watchActivities() async* {
+    final failure = watchFailure;
+    if (failure != null) {
+      yield left(failure);
+      return;
+    }
+    yield right(List.unmodifiable(_activities));
+    yield* _controller.stream.map(right);
   }
 
   @override
-  Future<DriverActivity> saveActivity(DriverActivity activity) async {
+  Future<Either<Failure, DriverActivity>> saveActivity(
+    DriverActivity activity,
+  ) async {
+    final failure = saveFailure;
+    if (failure != null) return left(failure);
     final saved = activity.id.isEmpty
         ? DriverActivity(
             id: 'test-${_activities.length + 1}',
@@ -712,12 +771,15 @@ class _FakeActivityRepository implements ActivityRepository {
     _activities.removeWhere((item) => item.id == saved.id);
     _activities.add(saved);
     _controller.add(List.unmodifiable(_activities));
-    return saved;
+    return right(saved);
   }
 
   @override
-  Future<void> deleteActivity(String activityId) async {
+  Future<Either<Failure, Unit>> deleteActivity(String activityId) async {
+    final failure = deleteFailure;
+    if (failure != null) return left(failure);
     _activities.removeWhere((item) => item.id == activityId);
     _controller.add(List.unmodifiable(_activities));
+    return right(unit);
   }
 }

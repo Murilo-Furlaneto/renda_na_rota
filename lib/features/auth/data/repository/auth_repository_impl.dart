@@ -23,30 +23,37 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       AppLogger.info('$_className: Enviando um email para redefinir senha.');
       await _firebaseAuth.sendPasswordResetEmail(email: email);
+      AppLogger.debug('$_className: Email de redefinição enviado.');
       return right(unit);
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       AppLogger.error(
         '$_className: Erro ao redefinir senha [${e.code}]: ${e.message}',
+        e,
+        stackTrace,
       );
       return left(AuthFailure(message: e.passwordResetUserMessage));
-    } catch (e) {
-      AppLogger.error('$_className: Erro ao redefinir senha: $e');
+    } catch (e, stackTrace) {
+      AppLogger.error('$_className: Erro ao redefinir senha.', e, stackTrace);
       return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
 
   @override
   Future<Either<Failure, Unit>> signOut() async {
+    AppLogger.info('$_className: Encerrando sessão.');
     try {
       await _firebaseAuth.signOut();
+      AppLogger.debug('$_className: Sessão encerrada.');
       return right(unit);
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       AppLogger.error(
         '$_className: Erro ao sair da conta [${e.code}]: ${e.message}',
+        e,
+        stackTrace,
       );
       return left(AuthFailure(message: e.userMessage));
-    } catch (e) {
-      AppLogger.error('$_className: Erro ao sair da conta: $e');
+    } catch (e, stackTrace) {
+      AppLogger.error('$_className: Erro ao sair da conta.', e, stackTrace);
       return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
@@ -63,15 +70,17 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
       final model = UserCredentialModel.fromUserFirebase(credential);
-      AppLogger.debug('$_className: Usuário logado: ${credential.user?.email}');
+      AppLogger.debug('$_className: Login concluído com sucesso.');
       return right(model);
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       AppLogger.error(
         '$_className: Erro ao fazer o login [${e.code}]: ${e.message}',
+        e,
+        stackTrace,
       );
       return left(AuthFailure(message: e.userMessage));
-    } catch (e) {
-      AppLogger.error('$_className: Erro ao fazer o login: $e');
+    } catch (e, stackTrace) {
+      AppLogger.error('$_className: Erro ao fazer o login.', e, stackTrace);
       return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
@@ -80,6 +89,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, UserEntity>> loginWithGoogle() async {
     try {
       if (!_googleSignIn.supportsAuthenticate()) {
+        AppLogger.warning(
+          '$_className: Login com Google indisponível nesta plataforma.',
+        );
         return left(
           const AuthFailure(
             message: 'Login com Google não está disponível nesta plataforma.',
@@ -91,6 +103,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final googleUser = await _googleSignIn.authenticate();
       final idToken = googleUser.authentication.idToken;
       if (idToken == null) {
+        AppLogger.error('$_className: Google não retornou um token de ID.');
         return left(
           const AuthFailure(
             message: 'Não foi possível obter o token da conta Google.',
@@ -103,27 +116,30 @@ class AuthRepositoryImpl implements AuthRepository {
         credential,
       );
       final model = UserCredentialModel.fromUserFirebase(userCredential);
-      AppLogger.debug(
-        '$_className: Usuário logado com Google: '
-        '${userCredential.user?.email}',
-      );
+      AppLogger.debug('$_className: Login com Google concluído com sucesso.');
       return right(model);
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       AppLogger.error(
         '$_className: Erro no login com Google [${e.code}]: ${e.message}',
+        e,
+        stackTrace,
       );
       return left(AuthFailure(message: e.userMessage));
-    } on GoogleSignInException catch (e) {
+    } on GoogleSignInException catch (e, stackTrace) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         AppLogger.info('$_className: Login com Google cancelado pelo usuário.');
         return left(const AuthCancelledFailure());
       }
 
       final message = e.description ?? 'Não foi possível entrar com Google.';
-      AppLogger.error('$_className: Erro no login com Google: $message');
+      AppLogger.error(
+        '$_className: Erro no login com Google: $message',
+        e,
+        stackTrace,
+      );
       return left(AuthFailure(message: message));
-    } catch (e) {
-      AppLogger.error('$_className: Erro no login com Google: $e');
+    } catch (e, stackTrace) {
+      AppLogger.error('$_className: Erro no login com Google.', e, stackTrace);
       return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
@@ -142,6 +158,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       final user = credential.user;
       if (user == null) {
+        AppLogger.error('$_className: Firebase não retornou o usuário criado.');
         return left(
           const AuthFailure(message: 'Firebase não retornou o usuário criado.'),
         );
@@ -153,15 +170,17 @@ class AuthRepositoryImpl implements AuthRepository {
         name: displayName,
         email: user.email ?? email,
       );
-      AppLogger.debug('$_className: Usuário criado: ${credential.user?.email}');
+      AppLogger.debug('$_className: Conta criada com sucesso.');
       return right(model);
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       AppLogger.error(
         '$_className: Erro ao criar usuário [${e.code}]: ${e.message}',
+        e,
+        stackTrace,
       );
       return left(AuthFailure(message: e.userMessage));
-    } catch (e) {
-      AppLogger.error('$_className: Erro ao criar usuário: $e');
+    } catch (e, stackTrace) {
+      AppLogger.error('$_className: Erro ao criar usuário.', e, stackTrace);
       return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }
@@ -171,17 +190,23 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       AppLogger.info('$_className: Verificando usuário autenticado.');
       final user = _firebaseAuth.currentUser;
-      AppLogger.debug('$_className: Usuário encontrado: ${user?.email}');
+      AppLogger.debug(
+        user == null
+            ? '$_className: Nenhuma sessão ativa.'
+            : '$_className: Sessão ativa encontrada.',
+      );
       return right(
         user == null ? null : UserCredentialModel.fromFirebaseUser(user),
       );
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       AppLogger.error(
         '$_className: Erro ao verificar usuário [${e.code}]: ${e.message}',
+        e,
+        stackTrace,
       );
       return left(AuthFailure(message: e.userMessage));
-    } catch (e) {
-      AppLogger.error('$_className: Erro ao verificar usuário: $e');
+    } catch (e, stackTrace) {
+      AppLogger.error('$_className: Erro ao verificar usuário.', e, stackTrace);
       return left(const AuthFailure(message: _unexpectedErrorMessage));
     }
   }

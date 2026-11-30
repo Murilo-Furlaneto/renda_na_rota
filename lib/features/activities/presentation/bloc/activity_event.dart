@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:renda_na_rota/core/errors/failure.dart';
 import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
 import 'package:renda_na_rota/features/activities/domain/enum/activity_period.dart';
 
@@ -61,20 +62,7 @@ final class ActivitiesStreamUpdated extends ActivityEvent {
 final class ActivitiesStreamFailed extends ActivityEvent {
   const ActivitiesStreamFailed(this.failure);
 
-  final Object failure;
-
-  @override
-  List<Object> get props => [failure];
-}
-
-final class ActivityMutationCompleted extends ActivityEvent {
-  const ActivityMutationCompleted();
-}
-
-final class ActivityMutationFailed extends ActivityEvent {
-  const ActivityMutationFailed(this.failure);
-
-  final Object failure;
+  final Failure failure;
 
   @override
   List<Object> get props => [failure];

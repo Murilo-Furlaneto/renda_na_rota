@@ -1,9 +1,6 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:renda_na_rota/core/errors/failure.dart';
-import 'package:renda_na_rota/core/log/app_logger.dart';
 import 'package:renda_na_rota/features/activities/domain/repository/activity_repository.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
@@ -24,7 +21,7 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
       (event, emit) => emit(
         state.copyWith(
           loadStatus: ActivityLoadStatus.failure,
-          failure: _toFailure(event.failure),
+          failure: event.failure,
         ),
       ),
     );
@@ -36,22 +33,6 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
     );
     on<ActivitySaved>(_onActivitySaved);
     on<ActivityDeleted>(_onActivityDeleted);
-    on<ActivityMutationCompleted>(
-      (event, emit) => emit(
-        state.copyWith(
-          mutationStatus: ActivityMutationStatus.success,
-          clearMutationFailure: true,
-        ),
-      ),
-    );
-    on<ActivityMutationFailed>(
-      (event, emit) => emit(
-        state.copyWith(
-          mutationStatus: ActivityMutationStatus.failure,
-          mutationFailure: _toFailure(event.failure),
-        ),
-      ),
-    );
     on<ActivityMutationFeedbackCleared>(
       (event, emit) => emit(
         state.copyWith(
@@ -70,11 +51,10 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
     if (_activitiesSubscription != null) return;
     emit(state.copyWith(loadStatus: ActivityLoadStatus.loading));
     _activitiesSubscription = _repository.watchActivities().listen(
-      (activities) => add(ActivitiesStreamUpdated(activities)),
-      onError: (Object error, StackTrace stackTrace) {
-        AppLogger.error('ActivityBloc: Erro ao carregar lançamentos: $error');
-        add(ActivitiesStreamFailed(error));
-      },
+      (result) => result.fold(
+        (failure) => add(ActivitiesStreamFailed(failure)),
+        (activities) => add(ActivitiesStreamUpdated(activities)),
+      ),
     );
   }
 
@@ -90,23 +70,18 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
         clearMutationFailure: true,
       ),
     );
-    try {
-      await _repository.saveActivity(event.activity);
-      if (!emit.isDone) {
-        emit(state.copyWith(mutationStatus: ActivityMutationStatus.success));
-      }
-    } catch (error, stackTrace) {
-      AppLogger.error('ActivityBloc: Erro ao salvar lançamento: $error');
-      AppLogger.error(stackTrace.toString());
-      if (!emit.isDone) {
-        emit(
-          state.copyWith(
-            mutationStatus: ActivityMutationStatus.failure,
-            mutationFailure: _toFailure(error),
-          ),
-        );
-      }
-    }
+    final result = await _repository.saveActivity(event.activity);
+    if (emit.isDone) return;
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          mutationStatus: ActivityMutationStatus.failure,
+          mutationFailure: failure,
+        ),
+      ),
+      (_) =>
+          emit(state.copyWith(mutationStatus: ActivityMutationStatus.success)),
+    );
   }
 
   Future<void> _onActivityDeleted(
@@ -121,34 +96,17 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
         clearMutationFailure: true,
       ),
     );
-    try {
-      await _repository.deleteActivity(event.activityId);
-      if (!emit.isDone) {
-        emit(state.copyWith(mutationStatus: ActivityMutationStatus.success));
-      }
-    } catch (error, stackTrace) {
-      AppLogger.error('ActivityBloc: Erro ao excluir lançamento: $error');
-      AppLogger.error(stackTrace.toString());
-      if (!emit.isDone) {
-        emit(
-          state.copyWith(
-            mutationStatus: ActivityMutationStatus.failure,
-            mutationFailure: _toFailure(error),
-          ),
-        );
-      }
-    }
-  }
-
-  Failure _toFailure(Object error) {
-    if (error is Failure) return error;
-    if (error is FirebaseException) {
-      return ServerFailure(
-        message: 'Erro ao acessar os lançamentos. Tente novamente.',
-      );
-    }
-    return UnknownFailure(
-      message: 'Não foi possível concluir a operação. Tente novamente.',
+    final result = await _repository.deleteActivity(event.activityId);
+    if (emit.isDone) return;
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          mutationStatus: ActivityMutationStatus.failure,
+          mutationFailure: failure,
+        ),
+      ),
+      (_) =>
+          emit(state.copyWith(mutationStatus: ActivityMutationStatus.success)),
     );
   }
 
