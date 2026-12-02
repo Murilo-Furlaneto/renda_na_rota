@@ -14,6 +14,10 @@ final class ActivitiesStarted extends ActivityEvent {
   const ActivitiesStarted();
 }
 
+final class ActivitiesRetryRequested extends ActivityEvent {
+  const ActivitiesRetryRequested();
+}
+
 final class ActivityPeriodChanged extends ActivityEvent {
   const ActivityPeriodChanged(this.period);
 

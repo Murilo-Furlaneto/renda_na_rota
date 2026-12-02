@@ -3,6 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
 import 'package:renda_na_rota/features/activities/presentation/components/activity_formatters.dart';
 
+const activityFormBackground = Color(0xFFF7F8F6);
+const activityFormBorder = Color(0xFFE1E5E2);
+const activityFormText = Color(0xFF191C1A);
+const activityFormMuted = Color(0xFF707973);
+const activityIncomeColor = Color(0xFF006C4C);
+const activityExpenseColor = activityIncomeColor;
+const activityDeductionColor = Color(0xFFC62828);
+
 class ActivityKindSelector extends StatelessWidget {
   const ActivityKindSelector({
     required this.selected,
@@ -18,7 +26,7 @@ class ActivityKindSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFE3EDE6),
+        color: const Color(0xFFEAEEEB),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -54,11 +62,7 @@ class _KindOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _isTrip ? const Color(0xFF006C4C) : const Color(0xFFC62828);
-    final label = _isTrip ? 'Ganho (Corrida)' : 'Despesa';
-    final icon = _isTrip
-        ? Icons.arrow_upward_rounded
-        : Icons.arrow_downward_rounded;
+    final color = _isTrip ? activityIncomeColor : activityExpenseColor;
     return Expanded(
       child: Semantics(
         button: true,
@@ -77,21 +81,19 @@ class _KindOption extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  icon,
+                  _isTrip
+                      ? Icons.arrow_upward_rounded
+                      : Icons.arrow_downward_rounded,
                   size: 18,
                   color: selected ? Colors.white : const Color(0xFF404943),
                 ),
                 const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: selected ? Colors.white : const Color(0xFF404943),
-                    ),
+                Text(
+                  _isTrip ? 'Ganho' : 'Despesa',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: selected ? Colors.white : const Color(0xFF404943),
                   ),
                 ),
               ],
@@ -107,49 +109,70 @@ class ActivityAmountField extends StatelessWidget {
   const ActivityAmountField({
     required this.controller,
     required this.isTrip,
-    required this.hasPlatformFee,
     required this.onChanged,
     required this.validator,
+    required this.onPresetSelected,
     super.key,
   });
 
   final TextEditingController controller;
   final bool isTrip;
-  final bool hasPlatformFee;
   final ValueChanged<String> onChanged;
   final FormFieldValidator<String> validator;
+  final ValueChanged<int> onPresetSelected;
 
   @override
   Widget build(BuildContext context) {
-    final color = isTrip ? const Color(0xFF006C4C) : const Color(0xFFC62828);
+    final color = isTrip ? activityIncomeColor : activityExpenseColor;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE3EDE6)),
+        border: Border.all(color: activityFormBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isTrip
-                ? hasPlatformFee
-                      ? 'VALOR BRUTO (R\$)'
-                      : 'VALOR RECEBIDO (R\$)'
-                : 'VALOR DA DESPESA (R\$)',
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              color: Color(0xFF707973),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                isTrip ? 'VALOR BRUTO DA CORRIDA' : 'VALOR DA DESPESA',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: activityFormMuted,
+                ),
+              ),
+              if (isTrip)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF1EF),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    'Antes das taxas',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: activityIncomeColor,
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           TextFormField(
             key: const ValueKey('activity-amount'),
             controller: controller,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textAlign: TextAlign.center,
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             ],
@@ -161,12 +184,6 @@ class ActivityAmountField extends StatelessWidget {
               color: color,
             ),
             decoration: InputDecoration(
-              prefixText: 'R\$ ',
-              prefixStyle: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
               hintText: '0,00',
               hintStyle: const TextStyle(color: Color(0xFFB0BCB4)),
               border: InputBorder.none,
@@ -174,6 +191,36 @@ class ActivityAmountField extends StatelessWidget {
               errorStyle: const TextStyle(fontSize: 12),
             ),
           ),
+          if (isTrip) ...[
+            const Text(
+              'Informe o valor total exibido no extrato.',
+              style: TextStyle(fontSize: 11, color: activityFormMuted),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [2500, 5000, 8500, 12000]
+                  .map((cents) {
+                    return ActionChip(
+                      key: ValueKey('activity-amount-preset-$cents'),
+                      label: Text(formatCurrencyCents(cents)),
+                      labelStyle: const TextStyle(
+                        color: activityIncomeColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      backgroundColor: const Color(0xFFF3F5F3),
+                      side: const BorderSide(color: activityFormBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      onPressed: () => onPresetSelected(cents),
+                    );
+                  })
+                  .toList(growable: false),
+            ),
+          ],
         ],
       ),
     );
@@ -184,28 +231,19 @@ class ActivityCategorySelector extends StatelessWidget {
   const ActivityCategorySelector({
     required this.isTrip,
     required this.selected,
+    required this.options,
     required this.onSelected,
     super.key,
   });
 
   final bool isTrip;
   final String selected;
+  final List<String> options;
   final ValueChanged<String> onSelected;
-
-  List<String> get _items => isTrip
-      ? const ['Uber', '99', 'Particular', 'Outro', 'Outra plataforma']
-      : const [
-          'Combustível',
-          'Alimentação',
-          'Manutenção',
-          'Lavagem',
-          'Outros',
-          'Outro',
-        ];
 
   @override
   Widget build(BuildContext context) {
-    final color = isTrip ? const Color(0xFF006C4C) : const Color(0xFFC62828);
+    final accent = isTrip ? activityIncomeColor : activityExpenseColor;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -215,47 +253,136 @@ class ActivityCategorySelector extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.8,
-            color: Color(0xFF707973),
+            color: activityFormMuted,
           ),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _items
-              .map(
-                (item) => ChoiceChip(
-                  label: Text(item),
-                  selected: item == selected,
-                  selectedColor: color,
-                  backgroundColor: Colors.white,
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: item == selected
-                        ? Colors.white
-                        : const Color(0xFF404943),
-                  ),
-                  side: BorderSide(
-                    color: item == selected
-                        ? Colors.transparent
-                        : const Color(0xFFE3EDE6),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  onSelected: (_) => onSelected(item),
-                ),
-              )
-              .toList(growable: false),
-        ),
+        if (isTrip)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 8.0;
+              final itemWidth = (constraints.maxWidth - spacing * 2) / 3;
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: options
+                    .map((option) {
+                      final isSelected = option == selected;
+                      return SizedBox(
+                        width: itemWidth,
+                        child: Material(
+                          color: isSelected
+                              ? const Color(0xFFEDF1EE)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          child: InkWell(
+                            key: ValueKey('activity-platform-$option'),
+                            onTap: () => onSelected(option),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? accent
+                                      : activityFormBorder,
+                                  width: isSelected ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 15,
+                                    backgroundColor: isSelected
+                                        ? accent
+                                        : const Color(0xFFF2F5F3),
+                                    child: Text(
+                                      _platformMark(option),
+                                      style: TextStyle(
+                                        color: isSelected
+                                            ? Colors.white
+                                            : activityFormMuted,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    _platformLabel(option),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: isSelected
+                                          ? accent
+                                          : const Color(0xFF404943),
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    })
+                    .toList(growable: false),
+              );
+            },
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: options
+                .map((option) {
+                  final isSelected = option == selected;
+                  return ChoiceChip(
+                    label: Text(option),
+                    selected: isSelected,
+                    selectedColor: accent,
+                    backgroundColor: Colors.white,
+                    labelStyle: TextStyle(
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFF404943),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    side: BorderSide(
+                      color: isSelected
+                          ? Colors.transparent
+                          : activityFormBorder,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    onSelected: (_) => onSelected(option),
+                  );
+                })
+                .toList(growable: false),
+          ),
       ],
     );
   }
+
+  String _platformLabel(String value) => value == '99' ? '99 Pop' : value;
+
+  String _platformMark(String value) {
+    if (value == '99') return '99';
+    if (value.toLowerCase().contains('particular')) return 'P';
+    return value.isEmpty ? '?' : value[0].toUpperCase();
+  }
 }
 
-class FuelCostPerKmField extends StatelessWidget {
-  const FuelCostPerKmField({
+class ActivityFuelRateField extends StatelessWidget {
+  const ActivityFuelRateField({
     required this.controller,
     required this.onChanged,
     required this.validator,
@@ -275,98 +402,27 @@ class FuelCostPerKmField extends StatelessWidget {
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
       onChanged: onChanged,
       validator: validator,
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: 15,
+        color: activityFormText,
+      ),
       decoration: InputDecoration(
-        labelText: 'Custo de combustível por km',
+        labelText: 'Combustível',
         hintText: '0,50',
-        helperText: 'Padrão quando vazio: R\$ 0,50/km',
-        prefixText: 'R\$ ',
         suffixText: '/km',
         filled: true,
         fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: activityFormBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: activityFormBorder),
         ),
-      ),
-    );
-  }
-}
-
-class ActivityFuelEstimateCard extends StatelessWidget {
-  const ActivityFuelEstimateCard({
-    required this.fuelCostCents,
-    required this.fuelCostPerKmCents,
-    required this.netCents,
-    this.platformFeeCents = 0,
-    super.key,
-  });
-
-  final int fuelCostCents;
-  final int fuelCostPerKmCents;
-  final int netCents;
-  final int platformFeeCents;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8F5E9),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFC8E6C9)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'LUCRO LÍQUIDO ESTIMADO',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
-                    color: Color(0xFF006C4C),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Combustível est.: − ${formatCurrencyCents(fuelCostCents)} '
-                  '(${formatCurrencyCents(fuelCostPerKmCents)}/km)',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF404943),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (platformFeeCents > 0)
-                  Text(
-                    'Taxa da plataforma: − ${formatCurrencyCents(platformFeeCents)}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF404943),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            formatCurrencyCents(netCents),
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF004D36),
-            ),
-          ),
-        ],
       ),
     );
   }

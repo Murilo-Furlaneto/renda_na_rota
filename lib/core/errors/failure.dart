@@ -31,6 +31,11 @@ final class NotFoundFailure extends Failure {
     : super(message);
 }
 
+final class ValidationFailure extends Failure {
+  const ValidationFailure({String message = 'Os dados informados são inválidos.'})
+    : super(message);
+}
+
 final class UnknownFailure extends Failure {
   const UnknownFailure({String message = 'Ocorreu um erro inesperado.'})
     : super(message);

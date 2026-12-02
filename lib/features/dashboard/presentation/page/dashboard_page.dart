@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/di/injection_container.dart';
 import 'package:renda_na_rota/core/widgets/dashboard_bottom_navigation_bar.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:renda_na_rota/features/auth/presentation/bloc/auth_state.dart';
 import 'package:renda_na_rota/features/activities/domain/entity/activity_summary.dart';
+import 'package:renda_na_rota/features/activities/domain/enum/activity_period.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
 import 'package:renda_na_rota/features/activities/presentation/components/activity_tile.dart';
 import 'package:renda_na_rota/features/dashboard/presentation/components/dashboard_components.dart';
 import 'package:renda_na_rota/features/dashboard/presentation/components/greeting_header.dart';
+import 'package:renda_na_rota/features/goals/domain/driver_goal.dart';
+import 'package:renda_na_rota/features/goals/domain/goal_period.dart';
+import 'package:renda_na_rota/features/goals/domain/goal_repository.dart';
+import 'package:renda_na_rota/features/goals/presentation/goal_settings_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -22,11 +28,27 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   bool _isBalanceVisible = true;
+  Future<List<DriverGoal>>? _goalsFuture;
 
   @override
   void initState() {
     super.initState();
     context.read<ActivityBloc>().add(const ActivitiesStarted());
+    if (getIt.isRegistered<GoalRepository>()) _goalsFuture = _loadGoals();
+  }
+
+  Future<List<DriverGoal>> _loadGoals() async {
+    final result = await getIt<GoalRepository>().getGoals();
+    return result.fold(
+      (failure) => throw StateError(failure.message),
+      (goals) => goals,
+    );
+  }
+
+  Future<void> _openGoalSettings() async {
+    await context.push(AppRoutes.goals);
+    if (!mounted || !getIt.isRegistered<GoalRepository>()) return;
+    setState(() => _goalsFuture = _loadGoals());
   }
 
   @override
@@ -109,6 +131,57 @@ class _DashboardPageState extends State<DashboardPage> {
             onVisibilityChanged: () =>
                 setState(() => _isBalanceVisible = !_isBalanceVisible),
           ),
+          if (_goalsFuture != null) ...[
+            const SizedBox(height: 14),
+            FutureBuilder<List<DriverGoal>>(
+              future: _goalsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const SizedBox(height: 4);
+                }
+                if (snapshot.hasError) {
+                  return Card(
+                    color: Colors.white,
+                    child: ListTile(
+                      leading: const Icon(Icons.flag_outlined),
+                      title: const Text('Não foi possível carregar as metas'),
+                      trailing: IconButton(
+                        tooltip: 'Tentar novamente',
+                        onPressed: () =>
+                            setState(() => _goalsFuture = _loadGoals()),
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ),
+                  );
+                }
+                final period = switch (state.period) {
+                  ActivityPeriod.today => GoalPeriod.day,
+                  ActivityPeriod.week => GoalPeriod.week,
+                  ActivityPeriod.month => GoalPeriod.month,
+                };
+                DriverGoal? goal;
+                for (final item in snapshot.data ?? const <DriverGoal>[]) {
+                  if (item.period == period) goal = item;
+                }
+                return goal == null
+                    ? Card(
+                        color: Colors.white,
+                        child: ListTile(
+                          leading: const Icon(Icons.flag_outlined),
+                          title: Text(
+                            'Defina uma meta ${period.label.toLowerCase()}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _openGoalSettings,
+                        ),
+                      )
+                    : GoalProgressCard(
+                        goal: goal,
+                        balanceCents: summary.netCents,
+                      );
+              },
+            ),
+          ],
           const SizedBox(height: 24),
           DashboardOverview(summary: summary),
           const SizedBox(height: 16),
@@ -199,7 +272,7 @@ class _EmptyActivities extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE3EDE6)),
+        border: Border.all(color: const Color(0xFFE4E7E5)),
       ),
       child: const Column(
         children: [
@@ -227,9 +300,9 @@ class _QuickTip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFE3EDE6),
+        color: const Color(0xFFF0F2F0),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD2DCD6)),
+        border: Border.all(color: const Color(0xFFE1E5E2)),
       ),
       child: Row(
         children: [

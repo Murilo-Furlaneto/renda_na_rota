@@ -85,6 +85,11 @@ class FirestoreActivityRepository implements ActivityRepository {
         origin: activity.origin,
         destination: activity.destination,
         note: activity.note,
+        optionId: activity.optionId,
+        vehicleId: activity.vehicleId,
+        vehicleNameSnapshot: activity.vehicleNameSnapshot,
+        recurringExpenseId: activity.recurringExpenseId,
+        recurrenceOccurrenceKey: activity.recurrenceOccurrenceKey,
       );
       await document.set(model.toMap());
       AppLogger.debug('$_className: Lançamento salvo com sucesso.');

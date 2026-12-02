@@ -17,6 +17,11 @@ class DriverActivityModel extends DriverActivity {
     super.origin,
     super.destination,
     super.note,
+    super.optionId,
+    super.vehicleId,
+    super.vehicleNameSnapshot,
+    super.recurringExpenseId,
+    super.recurrenceOccurrenceKey,
   });
 
   factory DriverActivityModel.fromDocument(
@@ -60,6 +65,11 @@ class DriverActivityModel extends DriverActivity {
       origin: data['origin'] as String? ?? '',
       destination: data['destination'] as String? ?? '',
       note: data['note'] as String? ?? '',
+      optionId: data['optionId'] as String?,
+      vehicleId: data['vehicleId'] as String?,
+      vehicleNameSnapshot: data['vehicleNameSnapshot'] as String?,
+      recurringExpenseId: data['recurringExpenseId'] as String?,
+      recurrenceOccurrenceKey: data['recurrenceOccurrenceKey'] as String?,
     );
   }
 
@@ -77,5 +87,11 @@ class DriverActivityModel extends DriverActivity {
     'origin': origin,
     'destination': destination,
     'note': note,
+    if (optionId != null) 'optionId': optionId,
+    if (vehicleId != null) 'vehicleId': vehicleId,
+    if (vehicleNameSnapshot != null) 'vehicleNameSnapshot': vehicleNameSnapshot,
+    if (recurringExpenseId != null) 'recurringExpenseId': recurringExpenseId,
+    if (recurrenceOccurrenceKey != null)
+      'recurrenceOccurrenceKey': recurrenceOccurrenceKey,
   };
 }

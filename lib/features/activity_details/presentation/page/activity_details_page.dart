@@ -103,24 +103,10 @@ class _ActivityDetailsContent extends StatelessWidget {
                 builder: (context, state) {
                   final isBusy =
                       state.mutationStatus == ActivityMutationStatus.loading;
-                  return Row(
+                  return Column(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: isBusy
-                              ? null
-                              : () => _confirmDelete(context),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFC62828),
-                            side: const BorderSide(color: Color(0xFFFFCDD2)),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          label: const Text('Excluir'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
+                      SizedBox(
+                        width: double.infinity,
                         child: FilledButton.icon(
                           onPressed: isBusy
                               ? null
@@ -128,11 +114,29 @@ class _ActivityDetailsContent extends StatelessWidget {
                                   AppRoutes.editActivityPath(activity.id),
                                 ),
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF004D36),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor: const Color(0xFFE7EBE8),
+                            foregroundColor: const Color(0xFF004D36),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
                           ),
                           icon: const Icon(Icons.edit_rounded),
-                          label: const Text('Editar'),
+                          label: const Text('Editar lançamento'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: isBusy
+                              ? null
+                              : () => _confirmDelete(context),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFB3261E),
+                            backgroundColor: const Color(0xFFFFDAD6),
+                            side: BorderSide.none,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          label: const Text('Excluir lançamento'),
                         ),
                       ),
                     ],
@@ -189,54 +193,86 @@ class _MainActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isTrip = activity.kind == ActivityKind.trip;
+    final amountColor = activity.netCents < 0
+        ? const Color(0xFFB3261E)
+        : const Color(0xFF005138);
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
       decoration: BoxDecoration(
-        color: const Color(0xFF004D36),
-        borderRadius: BorderRadius.circular(26),
+        color: const Color(0xFFF0F2F0),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                activity.category.toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE6EAE7),
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: Text(
+              isTrip ? '✓  Ganho registrado' : '✓  Despesa registrada',
+              style: const TextStyle(
+                color: Color(0xFF315C49),
+                fontWeight: FontWeight.w700,
               ),
-              Text(
-                '${formatActivityDate(activity.occurredAt)} • ${formatActivityTime(activity.occurredAt)}',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Text(
-            isTrip ? 'Lucro líquido estimado' : 'Valor da despesa',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            '${activity.netCents < 0 ? '−' : ''}${formatCurrencyCents(activity.netCents.abs())}',
-            style: const TextStyle(
-              fontSize: 34,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(activity.title, style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 18),
+          Text(
+            '${activity.netCents < 0 ? '−' : '+'} ${formatCurrencyCents(activity.netCents.abs())}',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 38,
+              fontWeight: FontWeight.w900,
+              color: amountColor,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${activity.category}  •  ${activity.title}',
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${formatActivityDate(activity.occurredAt)} às ${formatActivityTime(activity.occurredAt)}',
+            style: const TextStyle(color: Color(0xFF56645C)),
+          ),
           if (isTrip) ...[
-            const SizedBox(height: 16),
-            Text(
-              '${activity.distanceKm.toStringAsFixed(1)} km • ${activity.durationMinutes} min',
-              style: const TextStyle(
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(
                 color: Colors.white,
-                fontWeight: FontWeight.w700,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _HeroMetric(
+                      label: 'Valor / km',
+                      value: activity.distanceKm == 0
+                          ? '—'
+                          : '${formatCurrencyCents((activity.netCents / activity.distanceKm).round())}/km',
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 38,
+                    color: const Color(0xFFDCE1DE),
+                  ),
+                  Expanded(
+                    child: _HeroMetric(
+                      label: 'Lucro / hora',
+                      value: activity.durationMinutes == 0
+                          ? '—'
+                          : '${formatCurrencyCents((activity.netCents * 60 / activity.durationMinutes).round())}/h',
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -244,6 +280,32 @@ class _MainActivityCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(
+        label,
+        style: const TextStyle(color: Color(0xFF56645C), fontSize: 12),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        value,
+        style: const TextStyle(
+          color: Color(0xFF005138),
+          fontWeight: FontWeight.w800,
+          fontSize: 16,
+        ),
+      ),
+    ],
+  );
 }
 
 class _RouteCard extends StatelessWidget {
@@ -336,7 +398,7 @@ class _DetailSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE3EDE6)),
+        border: Border.all(color: const Color(0xFFE4E7E5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

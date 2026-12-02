@@ -92,6 +92,54 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 24),
+                        const Text(
+                          'FERRAMENTAS',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            color: Color(0xFF707973),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Card(
+                          color: Colors.white,
+                          child: Column(
+                            children: [
+                              ListTile(
+                                leading: const Icon(Icons.bar_chart_rounded),
+                                title: const Text('Relatórios por período'),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => context.push(AppRoutes.reports),
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.flag_outlined),
+                                title: const Text('Metas de saldo'),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => context.push(AppRoutes.goals),
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.tune_rounded),
+                                title: const Text('Plataformas e categorias'),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => context.push(AppRoutes.customOptions),
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.directions_car_outlined),
+                                title: const Text('Veículos'),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => context.push(AppRoutes.vehicles),
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.event_repeat_rounded),
+                                title: const Text('Despesas recorrentes'),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => context.push(AppRoutes.recurringExpenses),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
                         BlocBuilder<AuthBloc, AuthState>(
                           builder: (context, state) {
                             final isSigningOut = state.isLoadingFor(

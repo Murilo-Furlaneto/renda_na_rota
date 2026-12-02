@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:renda_na_rota/core/widgets/dashboard_bottom_navigation_bar.dart';
 import 'package:renda_na_rota/core/routes/app_routes.dart';
@@ -45,8 +48,8 @@ class HistoryPage extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Copiar resumo',
-            onPressed: () => _copySummary(context),
+            tooltip: 'Baixar resumo',
+            onPressed: () => _downloadSummary(context),
             icon: const Icon(Icons.file_download_outlined),
           ),
         ],
@@ -87,6 +90,20 @@ class HistoryPage extends StatelessWidget {
                             padding: const EdgeInsets.only(right: 8),
                             child: FilterChip(
                               selected: state.filter == filter,
+                              selectedColor: const Color(0xFFE7EBE8),
+                              backgroundColor: const Color(0xFFF1F3F1),
+                              checkmarkColor: const Color(0xFF536159),
+                              side: BorderSide(
+                                color: state.filter == filter
+                                    ? const Color(0xFFD9E0DC)
+                                    : const Color(0xFFE4E7E5),
+                              ),
+                              labelStyle: TextStyle(
+                                color: state.filter == filter
+                                    ? const Color(0xFF303B34)
+                                    : const Color(0xFF56615B),
+                                fontWeight: FontWeight.w600,
+                              ),
                               label: Text(_filterLabel(filter)),
                               onSelected: (_) => context
                                   .read<ActivityBloc>()
@@ -160,20 +177,62 @@ class HistoryPage extends StatelessWidget {
     ActivityFilter.fuel => 'Combustível',
   };
 
-  void _copySummary(BuildContext context) {
-    final activities = context.read<ActivityBloc>().state.activities;
-    final total = activities.fold<int>(
+  Future<void> _downloadSummary(BuildContext context) async {
+    final state = context.read<ActivityBloc>().state;
+    final activities = _filterActivities(state.activities, state.filter);
+    final gross = activities
+        .where((activity) => activity.kind == ActivityKind.trip)
+        .fold<int>(0, (sum, activity) => sum + activity.amountCents);
+    final expenses = activities
+        .where((activity) => activity.kind == ActivityKind.expense)
+        .fold<int>(0, (sum, activity) => sum + activity.amountCents);
+    final net = activities.fold<int>(
       0,
       (sum, activity) => sum + activity.netCents,
     );
-    Clipboard.setData(
-      ClipboardData(
-        text:
-            'Renda na Rota: ${activities.length} lançamentos, saldo líquido ${formatCurrencyCents(total)}',
-      ),
-    );
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Resumo copiado.')));
+    final now = DateTime.now();
+    final fileDate =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final content = [
+      'RENDA NA ROTA',
+      'Resumo financeiro',
+      'Gerado em: ${formatActivityDate(now)} às ${formatActivityTime(now)}',
+      'Filtro: ${_filterLabel(state.filter)}',
+      '',
+      'Lançamentos: ${activities.length}',
+      'Ganhos brutos: ${formatCurrencyCents(gross)}',
+      'Despesas: ${formatCurrencyCents(expenses)}',
+      'Saldo líquido: ${formatCurrencyCents(net)}',
+      '',
+      'MOVIMENTAÇÕES',
+      ...activities.map((activity) {
+        final sign = activity.netCents < 0 ? '−' : '+';
+        return '$sign ${formatCurrencyCents(activity.netCents.abs())}  •  ${activity.title}  •  ${formatActivityDate(activity.occurredAt)} às ${formatActivityTime(activity.occurredAt)}';
+      }),
+    ].join('\n');
+
+    try {
+      final savedPath = await FlutterFileDialog.saveFile(
+        params: SaveFileDialogParams(
+          data: Uint8List.fromList(utf8.encode(content)),
+          fileName: 'resumo_renda_na_rota_$fileDate.txt',
+          mimeTypesFilter: const ['text/plain'],
+        ),
+      );
+      if (!context.mounted || savedPath == null) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Resumo salvo no dispositivo.')),
+        );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Não foi possível salvar o resumo.')),
+        );
+    }
   }
 
   void _navigateToTab(BuildContext context, int index) {
@@ -204,7 +263,7 @@ class _SummaryBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE3EDE6)),
+        border: Border.all(color: const Color(0xFFE4E7E5)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

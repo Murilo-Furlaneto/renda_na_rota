@@ -8,6 +8,11 @@ import 'package:renda_na_rota/features/activities/presentation/bloc/activity_sta
 class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
   ActivityBloc(this._repository) : super(const ActivityState()) {
     on<ActivitiesStarted>(_onStarted);
+    on<ActivitiesRetryRequested>((event, emit) async {
+      await _activitiesSubscription?.cancel();
+      _activitiesSubscription = null;
+      _onStarted(const ActivitiesStarted(), emit);
+    });
     on<ActivitiesStreamUpdated>(
       (event, emit) => emit(
         state.copyWith(

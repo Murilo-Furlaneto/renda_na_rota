@@ -18,6 +18,11 @@ class DriverActivity extends Equatable {
     this.origin = '',
     this.destination = '',
     this.note = '',
+    this.optionId,
+    this.vehicleId,
+    this.vehicleNameSnapshot,
+    this.recurringExpenseId,
+    this.recurrenceOccurrenceKey,
   });
 
   final String id;
@@ -34,6 +39,11 @@ class DriverActivity extends Equatable {
   final String origin;
   final String destination;
   final String note;
+  final String? optionId;
+  final String? vehicleId;
+  final String? vehicleNameSnapshot;
+  final String? recurringExpenseId;
+  final String? recurrenceOccurrenceKey;
 
   int get netCents => kind == ActivityKind.trip
       ? amountCents - platformFeeCents - fuelCostCents
@@ -43,7 +53,7 @@ class DriverActivity extends Equatable {
       kind == ActivityKind.trip ? amountCents - platformFeeCents : 0;
 
   @override
-  List<Object> get props => [
+  List<Object?> get props => [
     id,
     kind,
     title,
@@ -58,5 +68,10 @@ class DriverActivity extends Equatable {
     origin,
     destination,
     note,
+    optionId,
+    vehicleId,
+    vehicleNameSnapshot,
+    recurringExpenseId,
+    recurrenceOccurrenceKey,
   ];
 }

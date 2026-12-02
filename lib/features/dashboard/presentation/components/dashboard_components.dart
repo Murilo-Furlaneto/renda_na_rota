@@ -97,6 +97,14 @@ class ActivityPeriodSelector extends StatelessWidget {
       selected: {selected},
       onSelectionChanged: (selection) => onChanged(selection.first),
       showSelectedIcon: false,
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? const Color(0xFFE7EBE8)
+              : Colors.transparent,
+        ),
+        foregroundColor: WidgetStateProperty.all(const Color(0xFF303B34)),
+      ),
     );
   }
 }
@@ -125,66 +133,98 @@ class DashboardBalanceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: const Color(0xFF004D36),
+        color: const Color(0xFF25312B),
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF004D36).withValues(alpha: 0.2),
+            color: const Color(0xFF25312B).withValues(alpha: 0.16),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.account_balance_wallet_outlined,
-                color: Color(0xFF8CF8C4),
-                size: 19,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: isVisible ? 'Ocultar saldo' : 'Mostrar saldo',
-                onPressed: onVisibilityChanged,
-                icon: Icon(
-                  isVisible
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: Colors.white70,
-                  size: 20,
-                ),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            isVisible ? formatCurrencyCents(summary.netCents) : '••••••••',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 36,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
+          Positioned(
+            right: -18,
+            bottom: -28,
+            child: Icon(
+              Icons.route_rounded,
+              size: 190,
+              color: Colors.white.withValues(alpha: 0.055),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${summary.activities.length} lançamentos no período',
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: Color(0xFF8ED9B7),
+                    size: 19,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: isVisible ? 'Ocultar saldo' : 'Mostrar saldo',
+                    onPressed: onVisibilityChanged,
+                    icon: Icon(
+                      isVisible
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: Colors.white70,
+                      size: 20,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isVisible ? formatCurrencyCents(summary.netCents) : '••••••••',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 36,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.trending_up_rounded,
+                    color: Color(0xFF8ED9B7),
+                    size: 17,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${summary.tripCount} corridas',
+                    style: const TextStyle(
+                      color: Color(0xFFB7DCC9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${summary.activities.length} lançamentos',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -220,7 +260,7 @@ class DashboardOverview extends StatelessWidget {
                 detail: '${summary.tripCount} corridas',
                 icon: Icons.directions_car_outlined,
                 iconColor: const Color(0xFF006C4C),
-                iconBackground: const Color(0xFFD4E8DC),
+                iconBackground: const Color(0xFFEDF1EE),
               ),
             ),
             const SizedBox(width: 12),
@@ -265,7 +305,7 @@ class _OverviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE3EDE6)),
+        border: Border.all(color: const Color(0xFFE4E7E5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +376,7 @@ class DashboardPerformanceMetrics extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE3EDE6)),
+        border: Border.all(color: const Color(0xFFE4E7E5)),
       ),
       child: Row(
         children: [
@@ -360,9 +400,11 @@ class DashboardPerformanceMetrics extends StatelessWidget {
           Expanded(
             child: _PerformanceMetric(
               icon: Icons.route_rounded,
-              title: 'Distância',
-              value: '${summary.distanceKm.toStringAsFixed(1)} km',
-              background: const Color(0xFFE8F5E9),
+              title: 'KM rodados',
+              value: summary.distanceKm == 0
+                  ? '0 km'
+                  : '${summary.distanceKm.toStringAsFixed(1)} km\n(${formatCurrencyCents(summary.netPerKm.round())}/km)',
+              background: const Color(0xFFF0F3F1),
               color: const Color(0xFF2E7D32),
             ),
           ),
@@ -412,7 +454,7 @@ class _PerformanceMetric extends StatelessWidget {
               ),
               Text(
                 value,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 13,

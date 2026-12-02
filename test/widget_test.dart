@@ -412,11 +412,7 @@ void main() {
         find.byKey(const ValueKey('activity-duration')),
         '18',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey('activity-title')),
-        'Corrida UberX',
-      );
-      expect(find.textContaining('Combustível est.'), findsOneWidget);
+      expect(find.textContaining('Combustível estimado'), findsOneWidget);
       expect(find.text('R\$ 43,80'), findsOneWidget);
       await tester.tap(find.text('Salvar Corrida'));
       await tester.pumpAndSettle();
@@ -430,46 +426,39 @@ void main() {
       await tester.tap(find.text('Histórico'));
       await tester.pumpAndSettle();
       expect(find.text('Minhas corridas e gastos'), findsOneWidget);
-      expect(find.text('Corrida UberX'), findsOneWidget);
-      await tester.tap(find.text('Corrida UberX'));
+      expect(find.text('Corrida Uber'), findsOneWidget);
+      await tester.tap(find.text('Corrida Uber'));
       await tester.pumpAndSettle();
       expect(find.text('Detalhes da corrida'), findsOneWidget);
-      expect(find.text('R\$ 43,80'), findsNWidgets(2));
+      expect(find.text('R\$ 43,80'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('Editar'),
+        find.text('Editar lançamento'),
         250,
         scrollable: find.byType(Scrollable).last,
       );
-      await tester.tap(find.text('Editar'));
+      await tester.tap(find.text('Editar lançamento'));
       await tester.pumpAndSettle();
       expect(find.text('Editar Lançamento'), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('activity-fuel-rate')),
         '0,65',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey('activity-title')),
-        'Corrida Uber Comfort',
-      );
       await tester.ensureVisible(find.text('Salvar alterações'));
       await tester.tap(find.text('Salvar alterações'));
       await tester.pumpAndSettle();
-      expect(find.text('Corrida Uber Comfort'), findsOneWidget);
+      expect(find.text('Detalhes da corrida'), findsOneWidget);
       expect(activityRepository.activities.single.fuelCostPerKmCents, 65);
       expect(activityRepository.activities.single.fuelCostCents, 546);
       expect(activityRepository.activities.single.netCents, 4254);
 
       await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Corrida Uber Comfort'));
+      await tester.tap(find.text('Corrida Uber'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Excluir'),
-        250,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.tap(find.text('Excluir'));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Excluir lançamento'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir').last);
       await tester.pumpAndSettle();
@@ -496,10 +485,6 @@ void main() {
       find.byKey(const ValueKey('activity-amount')),
       '120,00',
     );
-    await tester.enterText(
-      find.byKey(const ValueKey('activity-title')),
-      'Troca de óleo',
-    );
     expect(find.text('Distância (km)'), findsNothing);
     expect(find.textContaining('LUCRO LÍQUIDO ESTIMADO'), findsNothing);
 
@@ -509,9 +494,81 @@ void main() {
     final expense = activityRepository.activities.single;
     expect(expense.kind, ActivityKind.expense);
     expect(expense.category, 'Manutenção');
+    expect(expense.title, 'Despesa Manutenção');
     expect(expense.amountCents, 12000);
     expect(expense.fuelCostCents, 0);
     expect(expense.netCents, -12000);
+  });
+
+  testWidgets('calcula e persiste taxa percentual da plataforma', (
+    tester,
+  ) async {
+    final activityRepository = _FakeActivityRepository();
+    await _pumpLoginApp(
+      tester,
+      _FakeAuthRepository(),
+      activityRepository: activityRepository,
+    );
+    await _login(tester);
+    await tester.tap(find.byTooltip('Adicionar lançamento'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-amount')),
+      '85,00',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('activity-fee-preset-20')),
+    );
+    await tester.tap(find.byKey(const ValueKey('activity-fee-preset-20')));
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-distance')),
+      '10',
+    );
+    await tester.scrollUntilVisible(
+      find.text('R\$ 63,00'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('R\$ 63,00'), findsOneWidget);
+
+    await tester.tap(find.text('Salvar Corrida'));
+    await tester.pumpAndSettle();
+
+    final trip = activityRepository.activities.single;
+    expect(trip.amountCents, 8500);
+    expect(trip.platformFeeCents, 1700);
+    expect(trip.fuelCostCents, 500);
+    expect(trip.netCents, 6300);
+  });
+
+  testWidgets('impede salvar taxa maior que o valor bruto', (tester) async {
+    final activityRepository = _FakeActivityRepository();
+    await _pumpLoginApp(
+      tester,
+      _FakeAuthRepository(),
+      activityRepository: activityRepository,
+    );
+    await _login(tester);
+    await tester.tap(find.byTooltip('Adicionar lançamento'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-amount')),
+      '85,00',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('activity-platform-fee')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-platform-fee')),
+      '86,00',
+    );
+    await tester.tap(find.text('Salvar Corrida'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A taxa não pode superar o valor bruto.'), findsOneWidget);
+    expect(activityRepository.activities, isEmpty);
   });
 
   testWidgets(
@@ -549,15 +606,11 @@ void main() {
       find.byKey(const ValueKey('activity-amount')),
       '20,00',
     );
-    await tester.enterText(
-      find.byKey(const ValueKey('activity-title')),
-      'Corrida de teste',
-    );
     await tester.tap(find.text('Salvar Corrida'));
     await tester.pumpAndSettle();
 
     expect(find.text('Falha ao salvar corrida.'), findsOneWidget);
-    expect(find.text('Adicionar Lançamento'), findsOneWidget);
+    expect(find.text('Novo Lançamento'), findsOneWidget);
     expect(repository.activities, isEmpty);
   });
 
@@ -572,7 +625,11 @@ void main() {
     expect(find.text('Motorista'), findsOneWidget);
     expect(find.text('driver@example.com'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Sair da conta'));
+    await tester.scrollUntilVisible(
+      find.text('Sair da conta'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Sair da conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair').last);

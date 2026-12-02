@@ -80,4 +80,60 @@ await expectStatus(
   403,
 );
 
+const ownedPaths = [
+  `users/${owner.localId}/goals/daily`,
+  `users/${owner.localId}/platforms/private-platform`,
+  `users/${owner.localId}/expenseCategories/private-category`,
+  `users/${owner.localId}/vehicles/car-1`,
+  `users/${owner.localId}/recurringExpenses/bill-1`,
+  `users/${owner.localId}/recurringExpenses/bill-1/occurrences/2026-12-02`,
+];
+
+for (const path of ownedPaths) {
+  const document = `${firestoreUrl}/${path}`;
+  await expectStatus(
+    await fetch(document, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${owner.idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(activity),
+    }),
+    200,
+  );
+  await expectStatus(
+    await fetch(document, {
+      headers: { Authorization: `Bearer ${owner.idToken}` },
+    }),
+    200,
+  );
+  await expectStatus(
+    await fetch(document, {
+      headers: { Authorization: `Bearer ${otherUser.idToken}` },
+    }),
+    403,
+  );
+  await expectStatus(await fetch(document), 403);
+}
+
+for (const path of ownedPaths) {
+  const foreignDocument = documentUrl(path, otherUser.localId);
+  await expectStatus(
+    await fetch(foreignDocument, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${owner.idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(activity),
+    }),
+    403,
+  );
+}
+
 console.log('Firestore security rule emulator tests passed.');
+
+function documentUrl(path, uid) {
+  return `${firestoreUrl}/${path.replace(`users/${owner.localId}`, `users/${uid}`)}`;
+}

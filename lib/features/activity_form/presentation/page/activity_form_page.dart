@@ -1,12 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:renda_na_rota/core/di/injection_container.dart';
 import 'package:renda_na_rota/features/activities/domain/entity/driver_activity.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_bloc.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_event.dart';
 import 'package:renda_na_rota/features/activities/presentation/bloc/activity_state.dart';
 import 'package:renda_na_rota/features/activity_form/presentation/components/activity_form_components.dart';
+import 'package:renda_na_rota/features/activity_form/presentation/components/activity_form_financial_components.dart';
+import 'package:renda_na_rota/features/custom_options/domain/custom_option.dart';
+import 'package:renda_na_rota/features/custom_options/domain/custom_option_repository.dart';
+import 'package:renda_na_rota/features/vehicles/domain/driver_vehicle.dart';
+import 'package:renda_na_rota/features/vehicles/domain/vehicle_repository.dart';
 
 class ActivityFormPage extends StatefulWidget {
   const ActivityFormPage({this.activityId, super.key});
@@ -19,34 +26,65 @@ class ActivityFormPage extends StatefulWidget {
 
 class _ActivityFormPageState extends State<ActivityFormPage> {
   static const _fuelCostCentsPerKilometer = 50;
-
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
   final _amountController = TextEditingController();
   final _feeController = TextEditingController();
-  final _fuelRateController = TextEditingController();
+  final _fuelRateController = TextEditingController(text: '0,50');
   final _distanceController = TextEditingController();
   final _durationController = TextEditingController();
   final _originController = TextEditingController();
   final _destinationController = TextEditingController();
   final _noteController = TextEditingController();
+
   ActivityKind _kind = ActivityKind.trip;
   String _category = 'Uber';
   DateTime _occurredAt = DateTime.now();
   bool _initialized = false;
+  bool _controllersLoaded = false;
+  bool _extrasLoaded = false;
+  bool _optionsLoadFailed = false;
+  bool _vehiclesLoadFailed = false;
+  List<CustomOption> _customOptions = const [];
+  List<DriverVehicle> _vehicles = const [];
+  String? _selectedVehicleId;
 
   bool get _isTrip => _kind == ActivityKind.trip;
-  double get _distanceKm =>
-      double.tryParse(_distanceController.text.replaceAll(',', '.')) ?? 0;
-  int get _fuelRateCents =>
-      _parseCents(_fuelRateController.text) ?? _fuelCostCentsPerKilometer;
-  int get _fuelCostCents => (_distanceKm * _fuelRateCents).round();
   int get _amountCents => _parseCents(_amountController.text) ?? 0;
   int get _platformFeeCents => _parseCents(_feeController.text) ?? 0;
+  int get _fuelRateCents =>
+      _parseCents(_fuelRateController.text) ?? _fuelCostCentsPerKilometer;
+  double get _distanceKm =>
+      double.tryParse(_distanceController.text.trim().replaceAll(',', '.')) ??
+      0;
+  int get _fuelCostCents => (_distanceKm * _fuelRateCents).round();
   int get _estimatedNetCents => _isTrip
       ? _amountCents - _platformFeeCents - _fuelCostCents
       : -_amountCents;
-  bool _controllersLoaded = false;
+
+  List<String> get _categoryOptions {
+    final type = _isTrip
+        ? CustomOptionType.platform
+        : CustomOptionType.expenseCategory;
+    final options = List<String>.of(
+      _isTrip ? defaultPlatforms : defaultExpenseCategories,
+    )..addAll(
+        _customOptions
+            .where((option) => option.type == type && !option.isArchived)
+            .map((option) => option.name),
+      );
+    if (!options.contains(_category)) options.add(_category);
+    return options;
+  }
+
+  String? get _categoryOptionId {
+    final type = _isTrip
+        ? CustomOptionType.platform
+        : CustomOptionType.expenseCategory;
+    for (final option in _customOptions) {
+      if (option.type == type && option.name == _category) return option.id;
+    }
+    return null;
+  }
 
   @override
   void didChangeDependencies() {
@@ -54,6 +92,43 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
     if (_initialized) return;
     _initialized = true;
     context.read<ActivityBloc>().add(const ActivityMutationFeedbackCleared());
+    if (!_extrasLoaded) {
+      _extrasLoaded = true;
+      unawaited(_loadFormOptions());
+    }
+  }
+
+  Future<void> _loadFormOptions() async {
+    final optionsFuture = getIt.isRegistered<CustomOptionRepository>()
+        ? getIt<CustomOptionRepository>().getOptions()
+        : null;
+    final vehiclesFuture = getIt.isRegistered<VehicleRepository>()
+        ? getIt<VehicleRepository>().getVehicles()
+        : null;
+    final options = optionsFuture == null ? null : await optionsFuture;
+    final vehicles = vehiclesFuture == null ? null : await vehiclesFuture;
+    if (!mounted) return;
+    setState(() {
+      if (options != null) {
+        options.fold((_) => _optionsLoadFailed = true, (values) {
+          _customOptions = values;
+        });
+      }
+      if (vehicles != null) {
+        vehicles.fold((_) => _vehiclesLoadFailed = true, (values) {
+          _vehicles = values;
+        });
+      }
+    });
+  }
+
+  void _selectVehicle(DriverVehicle? vehicle) {
+    setState(() {
+      _selectedVehicleId = vehicle?.id;
+      _fuelRateController.text = _amountText(
+        vehicle?.fuelCostPerKmCents ?? _fuelCostCentsPerKilometer,
+      );
+    });
   }
 
   DriverActivity? _findActivity(ActivityState state) {
@@ -67,7 +142,6 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
 
   @override
   void dispose() {
-    _titleController.dispose();
     _amountController.dispose();
     _feeController.dispose();
     _fuelRateController.dispose();
@@ -81,15 +155,15 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final dashboardState = context.watch<ActivityBloc>().state;
-    final existing = _findActivity(dashboardState);
-    if (existing != null && !_controllersLoaded) {
-      _loadActivity(existing);
-    }
+    final activityState = context.watch<ActivityBloc>().state;
+    final existing = _findActivity(activityState);
+    if (existing != null && !_controllersLoaded) _loadActivity(existing);
     if (widget.activityId != null && existing == null) {
-      if (dashboardState.loadStatus == ActivityLoadStatus.loading ||
-          dashboardState.loadStatus == ActivityLoadStatus.initial) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (activityState.loadStatus == ActivityLoadStatus.loading ||
+          activityState.loadStatus == ActivityLoadStatus.initial) {
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
       }
       return Scaffold(
         appBar: AppBar(title: const Text('Lançamento')),
@@ -115,29 +189,51 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: activityFormBackground,
         appBar: AppBar(
+          backgroundColor: activityFormBackground,
+          scrolledUnderElevation: 0,
+          titleSpacing: 0,
           title: Text(
-            existing == null ? 'Adicionar Lançamento' : 'Editar Lançamento',
+            existing == null ? 'Novo Lançamento' : 'Editar Lançamento',
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: activityFormText,
+            ),
           ),
-          backgroundColor: Theme.of(context).colorScheme.surface,
           leading: IconButton(
             tooltip: 'Fechar',
             onPressed: () => context.pop(),
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(
+              Icons.close_rounded,
+              color: activityFormText,
+            ),
           ),
+          actions: const [
+            Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: CircleAvatar(
+                radius: 17,
+                backgroundColor: Color(0xFFE0EEE5),
+                child: Icon(
+                  Icons.person_rounded,
+                  size: 19,
+                  color: activityIncomeColor,
+                ),
+              ),
+            ),
+          ],
         ),
         body: SafeArea(
+          top: false,
           child: Form(
             key: _formKey,
             child: Column(
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -150,169 +246,175 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
                             });
                           },
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 14),
                         ActivityAmountField(
                           controller: _amountController,
                           isTrip: _isTrip,
-                          hasPlatformFee: _platformFeeCents > 0,
                           onChanged: (_) => setState(() {}),
                           validator: _validateAmount,
+                          onPresetSelected: (cents) {
+                            setState(() {
+                              _amountController.text = _amountText(cents);
+                            });
+                          },
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 14),
+                        ActivityDateCard(
+                          dateTime: _occurredAt,
+                          onChooseDate: _chooseDate,
+                          onChooseTime: _chooseTime,
+                        ),
+                        const SizedBox(height: 16),
                         ActivityCategorySelector(
                           isTrip: _isTrip,
                           selected: _category,
+                          options: _categoryOptions,
                           onSelected: (category) =>
                               setState(() => _category = category),
                         ),
-                        if (_isTrip) ...[
-                          const SizedBox(height: 20),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _numberField(
-                                  key: const ValueKey('activity-distance'),
-                                  controller: _distanceController,
-                                  label: 'Distância (km)',
-                                  decimal: true,
-                                  icon: Icons.route_rounded,
-                                  hint: 'Ex.: 8,4',
-                                  onChanged: (_) => setState(() {}),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _numberField(
-                                  key: const ValueKey('activity-duration'),
-                                  controller: _durationController,
-                                  label: 'Duração (min)',
-                                  icon: Icons.timer_outlined,
-                                  hint: 'Ex.: 18',
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          FuelCostPerKmField(
-                            controller: _fuelRateController,
-                            onChanged: (_) => setState(() {}),
-                            validator: _validateFuelRate,
-                          ),
-                          const SizedBox(height: 20),
-                          ActivityFuelEstimateCard(
-                            fuelCostCents: _fuelCostCents,
-                            fuelCostPerKmCents: _fuelRateCents,
-                            platformFeeCents: _platformFeeCents,
-                            netCents: _estimatedNetCents,
-                          ),
-                          const SizedBox(height: 20),
-                          _textField(
-                            controller: _originController,
-                            label: 'Origem (opcional)',
-                            icon: Icons.trip_origin_rounded,
-                          ),
-                          const SizedBox(height: 12),
-                          _textField(
-                            controller: _destinationController,
-                            label: 'Destino (opcional)',
-                            icon: Icons.location_on_outlined,
+                        if (_optionsLoadFailed) ...[
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Não foi possível carregar suas opções personalizadas.',
+                            style: TextStyle(color: Color(0xFFB3261E), fontSize: 12),
                           ),
                         ],
-                        const SizedBox(height: 20),
-                        _textField(
-                          controller: _titleController,
-                          key: const ValueKey('activity-title'),
-                          label: 'Descrição',
-                          hint: _isTrip
-                              ? 'Ex.: Corrida UberX'
-                              : 'Ex.: Abastecimento',
-                          icon: Icons.edit_note_rounded,
-                          validator: (value) =>
-                              value == null || value.trim().isEmpty
-                              ? 'Informe uma descrição.'
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
-                        _textField(
-                          controller: _noteController,
-                          label: 'Observações (opcional)',
-                          hint: _isTrip
-                              ? 'Ex.: Gorjeta, pedágio...'
-                              : 'Ex.: posto e tipo de combustível...',
-                          icon: Icons.notes_rounded,
-                          maxLines: 2,
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _chooseDate,
-                          icon: const Icon(Icons.calendar_today_outlined),
-                          label: Text(
-                            'Data: ${MaterialLocalizations.of(context).formatMediumDate(_occurredAt)}',
+                        if (_isTrip) ...[
+                          const SizedBox(height: 14),
+                          VehicleSelector(
+                            vehicles: _vehicles,
+                            selectedId: _selectedVehicleId,
+                            onSelected: _selectVehicle,
                           ),
+                          if (_vehiclesLoadFailed) ...[
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Não foi possível carregar seus veículos.',
+                              style: TextStyle(color: Color(0xFFB3261E), fontSize: 12),
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          PlatformFeeCard(
+                            controller: _feeController,
+                            grossCents: _amountCents,
+                            onChanged: (_) => setState(() {}),
+                            validator: _validatePlatformFee,
+                            onPresetSelected: (percentage) {
+                              setState(() {
+                                final feeCents = (_amountCents * percentage / 100)
+                                    .round();
+                                _feeController.text = _amountText(feeCents);
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TripMetricsCard(
+                            distanceController: _distanceController,
+                            durationController: _durationController,
+                            fuelRateController: _fuelRateController,
+                            onChanged: (_) => setState(() {}),
+                            distanceValidator: _validateDistance,
+                            durationValidator: _validateDuration,
+                            fuelRateValidator: _validateFuelRate,
+                          ),
+                          const SizedBox(height: 14),
+                          TripBreakdownCard(
+                            grossCents: _amountCents,
+                            platformFeeCents: _platformFeeCents,
+                            distanceKm: _distanceKm,
+                            fuelRateCents: _fuelRateCents,
+                            fuelCostCents: _fuelCostCents,
+                            netCents: _estimatedNetCents,
+                          ),
+                          const SizedBox(height: 16),
+                        ] else
+                          const SizedBox(height: 16),
+                        ActivityNotesField(
+                          controller: _noteController,
+                          onChanged: (_) => setState(() {}),
+                          isTrip: _isTrip,
                         ),
-                        const SizedBox(height: 12),
                       ],
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    border: Border(
-                      top: BorderSide(
-                        color: const Color(0xFFE3EDE6).withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ),
-                  child: BlocBuilder<ActivityBloc, ActivityState>(
-                    buildWhen: (previous, current) =>
-                        previous.mutationStatus != current.mutationStatus,
-                    builder: (context, state) {
-                      final isSaving =
-                          state.mutationStatus ==
-                          ActivityMutationStatus.loading;
-                      return FilledButton.icon(
-                        onPressed: isSaving ? null : _submit,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _isTrip
-                              ? const Color(0xFF004D36)
-                              : const Color(0xFFC62828),
-                          minimumSize: const Size.fromHeight(54),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        icon: isSaving
-                            ? const SizedBox(
-                                height: 22,
-                                width: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.check_rounded, size: 22),
-                        label: Text(
-                          isSaving
-                              ? 'Salvando...'
-                              : existing != null
-                              ? 'Salvar alterações'
-                              : _isTrip
-                              ? 'Salvar Corrida'
-                              : 'Salvar Despesa',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                _buildSaveBar(existing),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSaveBar(DriverActivity? existing) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+      decoration: BoxDecoration(
+        color: activityFormBackground,
+        border: Border(
+          top: BorderSide(color: activityFormBorder.withValues(alpha: 0.8)),
+        ),
+      ),
+      child: BlocBuilder<ActivityBloc, ActivityState>(
+        buildWhen: (previous, current) =>
+            previous.mutationStatus != current.mutationStatus,
+        builder: (context, state) {
+          final isSaving =
+              state.mutationStatus == ActivityMutationStatus.loading;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: isSaving ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _isTrip
+                        ? const Color(0xFF004D36)
+                        : activityExpenseColor,
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_rounded, size: 21),
+                  label: Text(
+                    isSaving
+                        ? 'Salvando...'
+                        : existing != null
+                        ? 'Salvar alterações'
+                        : _isTrip
+                        ? 'Salvar Corrida'
+                        : 'Salvar Despesa',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Sincronizado automaticamente com seu resumo diário',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: activityFormMuted,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -325,132 +427,105 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
     return null;
   }
 
-  String? _validateFuelRate(String? value) {
+  String? _validatePlatformFee(String? value) {
     if (value == null || value.trim().isEmpty) return null;
     final cents = _parseCents(value);
-    if (cents == null || cents < 0) {
-      return 'Informe um custo válido por quilômetro.';
+    if (cents == null) return 'Informe uma taxa válida.';
+    if (cents > _amountCents) {
+      return 'A taxa não pode superar o valor bruto.';
     }
     return null;
   }
 
-  Widget _textField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    Key? key,
-    String? hint,
-    int maxLines = 1,
-    FormFieldValidator<String>? validator,
-  }) {
-    return TextFormField(
-      key: key,
-      controller: controller,
-      textCapitalization: TextCapitalization.sentences,
-      maxLines: maxLines,
-      validator: validator,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, color: const Color(0xFF006C4C), size: 20),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
-        ),
-      ),
-    );
+  String? _validateDistance(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final distance = double.tryParse(value.trim().replaceAll(',', '.'));
+    if (distance == null || !distance.isFinite || distance < 0) {
+      return 'Distância inválida.';
+    }
+    return null;
   }
 
-  Widget _numberField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    required String hint,
-    Key? key,
-    bool decimal = false,
-    ValueChanged<String>? onChanged,
-  }) {
-    return TextFormField(
-      key: key,
-      controller: controller,
-      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-      onChanged: onChanged,
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(
-          decimal ? RegExp(r'[0-9.,]') : RegExp(r'[0-9]'),
-        ),
-      ],
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, color: const Color(0xFF006C4C), size: 20),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE3EDE6)),
-        ),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) return null;
-        final parsed = double.tryParse(value.replaceAll(',', '.'));
-        if (parsed == null || parsed < 0) return 'Informe um valor válido.';
-        return null;
-      },
-    );
+  String? _validateDuration(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final duration = int.tryParse(value.trim());
+    if (duration == null || duration < 0) return 'Duração inválida.';
+    return null;
+  }
+
+  String? _validateFuelRate(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final cents = _parseCents(value);
+    if (cents == null || cents < 0) {
+      return 'Custo por km inválido.';
+    }
+    return null;
   }
 
   Future<void> _chooseDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
     final selected = await showDatePicker(
       context: context,
-      initialDate: _occurredAt,
+      initialDate: _occurredAt.isAfter(today) ? today : _occurredAt,
       firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      lastDate: today,
     );
-    if (selected != null && mounted) {
-      setState(() {
-        _occurredAt = DateTime(
-          selected.year,
-          selected.month,
-          selected.day,
-          _occurredAt.hour,
-          _occurredAt.minute,
-        );
-      });
-    }
+    if (selected == null || !mounted) return;
+    setState(() {
+      _occurredAt = DateTime(
+        selected.year,
+        selected.month,
+        selected.day,
+        _occurredAt.hour,
+        _occurredAt.minute,
+      );
+    });
+  }
+
+  Future<void> _chooseTime() async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_occurredAt),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _occurredAt = DateTime(
+        _occurredAt.year,
+        _occurredAt.month,
+        _occurredAt.day,
+        selected.hour,
+        selected.minute,
+      );
+    });
   }
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final existing = _findActivity(context.read<ActivityBloc>().state);
-    final amountCents = _parseCents(_amountController.text)!;
     final activity = DriverActivity(
       id: existing?.id ?? '',
       kind: _kind,
-      title: _titleController.text.trim(),
+      title: _isTrip ? 'Corrida $_category' : 'Despesa $_category',
       category: _category,
       occurredAt: _occurredAt,
-      amountCents: amountCents,
-      platformFeeCents: _isTrip ? existing?.platformFeeCents ?? 0 : 0,
+      amountCents: _amountCents,
+      platformFeeCents: _isTrip ? _platformFeeCents : 0,
       fuelCostCents: _isTrip ? _fuelCostCents : 0,
-      fuelCostPerKmCents: _isTrip ? _fuelRateCents : _fuelCostCentsPerKilometer,
+      fuelCostPerKmCents: _isTrip
+          ? _fuelRateCents
+          : _fuelCostCentsPerKilometer,
       distanceKm: _isTrip ? _distanceKm : 0,
       durationMinutes: _isTrip
           ? int.tryParse(_durationController.text) ?? 0
           : 0,
-      origin: _isTrip ? _originController.text.trim() : '',
-      destination: _isTrip ? _destinationController.text.trim() : '',
+      origin: existing?.origin ?? _originController.text.trim(),
+      destination: existing?.destination ?? _destinationController.text.trim(),
       note: _noteController.text.trim(),
+      optionId: _categoryOptionId ?? existing?.optionId,
+      vehicleId: _isTrip ? _selectedVehicleId : null,
+      vehicleNameSnapshot: _isTrip
+          ? _vehicleName(_selectedVehicleId) ?? existing?.vehicleNameSnapshot
+          : null,
     );
     context.read<ActivityBloc>().add(ActivitySaved(activity));
   }
@@ -462,24 +537,35 @@ class _ActivityFormPageState extends State<ActivityFormPage> {
       normalized = normalized.replaceAll('.', '').replaceAll(',', '.');
     }
     final amount = double.tryParse(normalized);
-    if (amount == null || !amount.isFinite) return null;
+    if (amount == null || !amount.isFinite || amount < 0) return null;
     return (amount * 100).round();
   }
 
-  String _amountText(int cents) => (cents / 100).toStringAsFixed(2);
+  String _amountText(int cents) {
+    return (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+  }
+
+  String? _vehicleName(String? id) {
+    for (final vehicle in _vehicles) {
+      if (vehicle.id == id) return vehicle.name;
+    }
+    return null;
+  }
 
   void _loadActivity(DriverActivity activity) {
     _controllersLoaded = true;
     _kind = activity.kind;
     _category = activity.category;
+    _selectedVehicleId = activity.vehicleId;
     _occurredAt = activity.occurredAt;
-    _titleController.text = activity.title;
     _amountController.text = _amountText(activity.amountCents);
-    _feeController.text = _amountText(activity.platformFeeCents);
+    _feeController.text = activity.platformFeeCents == 0
+        ? ''
+        : _amountText(activity.platformFeeCents);
     _fuelRateController.text = _amountText(activity.fuelCostPerKmCents);
     _distanceController.text = activity.distanceKm == 0
         ? ''
-        : activity.distanceKm.toString();
+        : activity.distanceKm.toString().replaceAll('.', ',');
     _durationController.text = activity.durationMinutes == 0
         ? ''
         : activity.durationMinutes.toString();

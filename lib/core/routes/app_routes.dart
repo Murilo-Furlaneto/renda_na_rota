@@ -16,6 +16,11 @@ import 'package:renda_na_rota/features/activity_form/presentation/page/activity_
 import 'package:renda_na_rota/features/dashboard/presentation/page/dashboard_page.dart';
 import 'package:renda_na_rota/features/history/presentation/page/history_page.dart';
 import 'package:renda_na_rota/features/profile/presentation/page/profile_page.dart';
+import 'package:renda_na_rota/features/goals/presentation/goal_settings_page.dart';
+import 'package:renda_na_rota/features/custom_options/presentation/custom_options_page.dart';
+import 'package:renda_na_rota/features/vehicles/presentation/vehicles_page.dart';
+import 'package:renda_na_rota/features/recurring_expenses/presentation/recurring_expenses_page.dart';
+import 'package:renda_na_rota/features/reports/presentation/reports_page.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -26,6 +31,11 @@ class AppRoutes {
   static const dashboard = '/dashboard';
   static const history = '/dashboard/history';
   static const profile = '/dashboard/profile';
+  static const reports = '/dashboard/reports';
+  static const goals = '/dashboard/goals';
+  static const customOptions = '/dashboard/settings/options';
+  static const vehicles = '/dashboard/settings/vehicles';
+  static const recurringExpenses = '/dashboard/recurring-expenses';
   static const newActivity = '/dashboard/activities/new';
   static const _activityDetails = '/dashboard/activities/:activityId';
   static const _activityEdit = '/dashboard/activities/:activityId/edit';
@@ -80,6 +90,26 @@ class AppRoutes {
             GoRoute(
               path: profile,
               builder: (context, state) => const ProfilePage(),
+            ),
+            GoRoute(
+              path: reports,
+              builder: (context, state) => const ReportsPage(),
+            ),
+            GoRoute(
+              path: goals,
+              builder: (context, state) => const GoalSettingsPage(),
+            ),
+            GoRoute(
+              path: customOptions,
+              builder: (context, state) => const CustomOptionsPage(),
+            ),
+            GoRoute(
+              path: vehicles,
+              builder: (context, state) => const VehiclesPage(),
+            ),
+            GoRoute(
+              path: recurringExpenses,
+              builder: (context, state) => const RecurringExpensesPage(),
             ),
             GoRoute(
               path: newActivity,
