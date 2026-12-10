@@ -33,44 +33,11 @@ O projeto segue Clean Architecture por feature:
 - `features/dashboard`, `features/history`, `features/profile`, `features/activity_form` e `features/activity_details`: telas e componentes próprios.
 - `core`: rotas, injeção de dependências, tema e widgets compartilhados.
 
-## Configuração do Firebase
+## Imagens
 
-1. Configure um projeto Firebase e ative Email/Password; ative Google Sign-In se for utilizar esse provedor.
-2. Crie o banco Cloud Firestore.
-3. Configure os apps com FlutterFire CLI:
-
-   ```sh
-   flutterfire configure
-   ```
-
-4. Publique as regras do Firestore no projeto escolhido:
-
-   ```sh
-   firebase deploy --only firestore:rules
-   ```
-
-As regras versionadas em `firestore.rules` limitam leitura e escrita ao UID autenticado. O deploy acima é uma ação explícita no projeto Firebase; não é executado pelos testes.
-
-## Executar
-
-```sh
-flutter pub get
-flutter run
-```
-
-## Validar
-
-Testes de widgets e análise estática:
-
-```sh
-flutter test
-flutter analyze
-```
-
-Teste local das regras com Firebase Auth e Firestore Emulator (requer Firebase CLI, Java e Node.js):
-
-```sh
-firebase emulators:exec --project demo-renda-na-rota --only auth,firestore "node test/firestore_rules_emulator_test.mjs"
-```
-
-O teste usa o projeto `demo-renda-na-rota` e os emuladores locais; não publica regras nem acessa dados do projeto Firebase real.
+<img width="446" height="1600" alt="Colado 2026-12-01 às 18 06 16" src="https://github.com/user-attachments/assets/f0c4f75b-ce59-45ac-aaf0-e6eb1266fba9" />
+<img width="706" height="1600" alt="Colado 2026-12-01 às 18 06 03" src="https://github.com/user-attachments/assets/3b104a97-2642-41c6-a953-6438ac38a79e" />
+<img width="634" height="1600" alt="Colado 2026-12-01 às 18 05 48" src="https://github.com/user-attachments/assets/5b9c564d-82cf-4b09-b2f8-ed08fd7dcc76" />
+<img width="539" height="1600" alt="Colado 2026-12-01 às 18 05 36" src="https://github.com/user-attachments/assets/12546352-9d15-474e-ba9f-647c2cf3b69b" />
+<img width="520" height="1600" alt="Colado 2026-12-01 às 18 05 27" src="https://github.com/user-attachments/assets/dbdfd746-367e-4c88-a5f3-fa763f446416" />
+<img width="520" height="1600" alt="Colado 2026-12-01 às 18 05 10" src="https://github.com/user-attachments/assets/80fca4d8-ff17-47fe-b026-b455138635ca" />
